@@ -16,6 +16,8 @@ WRK_DIR = os.getcwd()
 rule all:
     input:
         expand("{genome}/{genome}.fa", genome = GENOME),
+        expand("{genome}/STAR_idx/{ext}", genome = GENOME, ext = ['chrName.txt','chrLength.txt','chrStart.txt','chrNameLength.txt','genomeParameters.txt','Genome','SA','SAindex']),
+
 
 #decompress
 rule decompres:
@@ -50,6 +52,47 @@ rule decompres:
             shell("cp "
             "{input.fasta} "
             "{output.fasta} ")
+
+
+# build STAR index
+rule STAR_idx:
+    input:
+        fasta =  "{genome}/{genome}.fa"
+    output:
+        # idx = directory(STAR_DIR)
+        idx = multiext("{genome}/STAR_idx/", 'chrName.txt','chrLength.txt','chrStart.txt','chrNameLength.txt','genomeParameters.txt','Genome','SA','SAindex')
+    params:
+        idx_dir = "{genome}/STAR_idx/",
+        tmpdir = "{genome}/STAR_tmp/",
+        genomeChrBinNbits = '18',
+        genomeSAindexNbases = '13',
+#         limitGenomeGenerateRAM = '488148149330',
+        limitGenomeGenerateRAM = '8000000000',
+        threads = 1,
+        job_name = "STAR_idx",
+        logo = WRK_DIR + "/buildingSTARidx.log.o",
+        loge = WRK_DIR + "/buildingSTARidx.log.e",
+    threads: 1
+    resources:
+        MB = 256000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1
+    message:
+        "Building STAR index"
+    run:
+        shell("STAR --runThreadN {params.threads} "
+        " --runMode genomeGenerate "
+        "--outTmpDir {params.tmpdir} "
+        "--genomeFastaFiles {input.fasta} "
+        "--genomeDir {params.idx_dir} "
+        "--genomeChrBinNbits {params.genomeChrBinNbits} "
+        "--genomeSAindexNbases {params.genomeSAindexNbases} "
+        "--limitGenomeGenerateRAM {params.limitGenomeGenerateRAM} ")
+
+
 # # 
 # # 
 # #split 2 chr and scafs
