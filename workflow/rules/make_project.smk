@@ -17,6 +17,8 @@ rule all:
     input:
         expand("{genome}/{genome}.fa", genome = GENOME),
         expand("{genome}/STAR_idx/{ext}", genome = GENOME, ext = ['chrName.txt','chrLength.txt','chrStart.txt','chrNameLength.txt','genomeParameters.txt','Genome','SA','SAindex']),
+        expand("{genome}/{genome}.mpi", genome = GENOME),
+        expand("{genome}/{genome}.mmi", genome = GENOME),
 
 
 #decompress
@@ -27,8 +29,8 @@ rule decompres:
         fasta = "{genome}/{genome}.fa",
     params:
         job_name = "decompressing",
-        logo = WRK_DIR + "/decmpressing.log.o",
-        loge = WRK_DIR + "/decompressing.log.e",
+        logo = "logs/{genome}.decompressing.log.o",
+        loge = "logs/{genome}.decompressing.log.e",
     threads: 1
     resources:
         MB = 4000,
@@ -38,9 +40,9 @@ rule decompres:
         load = 1,
         threads = 1
     message:
-        "split"
+        "decompressing and/or copying {wildcards.genome}"
     log:
-        "{genome}.decompress.log"
+        "logs/{genome}.decompress.log"
     run:
         if input.fasta.endswith(".gz"):
             shell("pigz "
@@ -70,8 +72,8 @@ rule STAR_idx:
         limitGenomeGenerateRAM = '8000000000',
         threads = 1,
         job_name = "STAR_idx",
-        logo = WRK_DIR + "/buildingSTARidx.log.o",
-        loge = WRK_DIR + "/buildingSTARidx.log.e",
+        logo = "logs/{genome}.buildingSTARidx.log.o",
+        loge = "logs/{genome}.buildingSTARidx.log.e",
     threads: 1
     resources:
         MB = 256000,
@@ -81,7 +83,9 @@ rule STAR_idx:
         load = 1,
         threads = 1
     message:
-        "Building STAR index"
+        "Building STAR index for {wildcards.genome}"
+    log:
+        "logs/{genome}.STAR_idx.log"
     run:
         shell("STAR --runThreadN {params.threads} "
         " --runMode genomeGenerate "
@@ -91,6 +95,65 @@ rule STAR_idx:
         "--genomeChrBinNbits {params.genomeChrBinNbits} "
         "--genomeSAindexNbases {params.genomeSAindexNbases} "
         "--limitGenomeGenerateRAM {params.limitGenomeGenerateRAM} ")
+
+
+# build miniport index
+rule miniprotidx:
+    input:
+        fasta = lambda wildcards: GENOME[wildcards.genome],
+    output:
+        mpi = "{genome}/{genome}.mpi"
+    params:
+        job_name = "miniprotidx",
+        loge = "logs/{genome}.miniprotidx.log.e",
+        logo = "logs/{genome}.miniprotidx.log.o",
+    threads: 8
+    resources:
+        MB = 32000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 8,
+        threads = 8
+    message:
+        "Building miniprot index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
+    log:
+        "logs/{genome}.miniprotidx.log"
+    shell:
+        "miniprot "
+        "-t {resources.threads} "
+        "-d {output.mpi} "
+        "{input.fasta} "
+
+# build miniport index
+rule minimap2_idx:
+    input:
+        fasta = lambda wildcards: GENOME[wildcards.genome],
+    output:
+        mmi = "{genome}/{genome}.mmi"
+    params:
+        job_name = "minimapidx",
+        loge = "logs/{genome}.minimapidx.log.e",
+        logo = "logs/{genome}.minimapidx.log.o",
+    threads: 4
+    resources:
+        MB = 32000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 4,
+        threads = 4
+    message:
+        "Building minimap2 index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
+    log:
+        "logs/{genome}.minimapidx.log"
+    shell:
+        "minimap2 "
+        "-I 16G "
+        "-t {resources.threads} "
+        "-d {output.mmi} "
+        "{input.fasta} "
+
 
 
 # # 

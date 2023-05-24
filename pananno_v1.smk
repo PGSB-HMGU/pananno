@@ -11,12 +11,34 @@ module makeProject:
         # here, it is also possible to provide a plain raw URL like "https://github.com/snakemake-workflows/dna-seq-gatk-variant-calling/raw/v2.0.1/workflow/Snakefile"
         "workflow/rules/make_project.smk"
     config: config
+#     prefix: "makeProject"
+
+module rnaseq:
+    snakefile:
+        "workflow/rules/rnaseq.smk"
+    config: config
+#     prefix: "rnaseq"
+
+module miniprot:
+    snakefile:
+        "workflow/rules/miniprot.smk"
+    config: config
+#     prefix: "miniprot"
+
+module minimap2:
+    snakefile:
+        "workflow/rules/minimap2.smk"
+    config: config
 
 use rule * from makeProject as makeProject_*
-
-
-
+use rule * from rnaseq as rnaseq_*
+use rule * from miniprot as miniprot_*
+use rule * from minimap2 as minimap2_*
 
 rule all:
     input:
         rules.makeProject_all.input,
+#         rules.rnaseq_all.input,
+        rules.miniprot_all.input,
+        rules.minimap2_all.input,
+    default_target: True

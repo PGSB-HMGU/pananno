@@ -1,0 +1,106 @@
+# submit to cluster: --reason --cluster "sbatch -p {resources.Q} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --local-cores 16 --max-jobs-per-second 10 --max-status-checks-per-second 10
+# Version: master
+
+
+from Bio import SeqIO
+import os,re
+from snakemake.utils import min_version
+min_version("6.0")
+
+def getIsoSeqMappings():
+    file_list = []
+    for i in config['ISOSEQ']:
+#         print(i)
+        for x in config['ISOSEQ'][i].keys():
+#             print(i+"/isoseq/"+x)
+            file_list.append(i+"/isoseq/"+x)
+    return file_list
+
+
+
+WRK_DIR = os.getcwd()
+
+
+rule all:
+    input:
+        expand("{samples}.mm2.bam", samples = getIsoSeqMappings()),
+        expand("{samples}.mm2.gtf", samples = getIsoSeqMappings()),
+
+
+
+
+rule minimap2_hq:
+    input:
+        mmi = "{genotype}/{genotype}.mmi",
+#         bed = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
+        reads = lambda wildcards: config['ISOSEQ'][wildcards.genotype][wildcards.sample],
+    output:
+        bam = "{genotype}/isoseq/{sample}.mm2.bam"
+    params:
+        job_name = "minimap2",
+        loge = "logs/{genotype}.{sample}.minimap2.log.e",
+        logo = "logs/{genotype}.{sample}.minimap2.log.o",
+    threads: 8
+    resources:
+        MB = 32000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 8,
+        threads = 8
+    message:
+        "Mapping {wildcards.sample} to {wildcards.genotype} @ {resources.threads} threads and {resources.MB} MB"
+    log:
+        "logs/{genotype}.{sample}.minimap2.log"
+    shell:
+        "minimap2 "
+        "-ax splice:hq "
+#         "--junc-bed {input.bed} "
+        "--cs=long "
+        "-t {resources.threads} "
+        "-uf "
+        "-L "
+        "--eqx "
+        "-2 "
+        "--secondary=no "
+        "{input.mmi} "
+        "{input.reads} "
+        "| samtools sort -O BAM - > {output.bam} "
+
+rule convert_to_GTF:
+    input:
+        bam = "{genotype}/isoseq/{sample}.mm2.bam"
+    output:
+        bed = "{genotype}/isoseq/{sample}.mm2.bed",
+        gp = "{genotype}/isoseq/{sample}.mm2.gp",
+        gtf = "{genotype}/isoseq/{sample}.mm2.gtf"
+    params:
+        job_name = "minimap2TOGTF",
+        loge = "logs/{genotype}.{sample}.minimap2TOGTF.log.e",
+        logo = "logs/{genotype}.{sample}.minimap2TOGTF.log.o",
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1
+    message:
+        "Converting {input.bam} to {output.gtf} @ {resources.threads} threads and {resources.MB} MB"
+    log:
+        "logs/{genotype}.{sample}.minimap2TOGTF.log"
+    run:
+        shell("bedtools "
+        "bamtobed -bed12 "
+        "-i {input.bam} > "
+        "{output.bed} ")
+        shell("bedToGenePred "
+        "{output.bed} "
+        "{output.gp} ")
+        shell("genePredToGtf "
+        "file "
+        "-source=minimap2 "
+        "{output.gp} "
+        "{output.gtf} ")
+        
