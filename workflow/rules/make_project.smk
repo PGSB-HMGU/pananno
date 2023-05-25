@@ -38,7 +38,8 @@ rule decompres:
         Q = "pgsb",
         XTRA = "",
         load = 1,
-        threads = 1
+        threads = 1,
+        time = 10,
     message:
         "decompressing and/or copying {wildcards.genome}"
     log:
@@ -69,7 +70,7 @@ rule STAR_idx:
         genomeChrBinNbits = '18',
         genomeSAindexNbases = '13',
 #         limitGenomeGenerateRAM = '488148149330',
-        limitGenomeGenerateRAM = '8000000000',
+        limitGenomeGenerateRAM = '256000000000',
         threads = 1,
         job_name = "STAR_idx",
         logo = "logs/{genome}.buildingSTARidx.log.o",
@@ -81,7 +82,8 @@ rule STAR_idx:
         Q = "pgsb",
         XTRA = "",
         load = 1,
-        threads = 1
+        threads = 1,
+        time = 2880,
     message:
         "Building STAR index for {wildcards.genome}"
     log:
@@ -114,7 +116,8 @@ rule miniprotidx:
         Q = "pgsb",
         XTRA = "",
         load = 8,
-        threads = 8
+        threads = 8,
+        time = 120,
     message:
         "Building miniprot index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
     log:
@@ -142,7 +145,8 @@ rule minimap2_idx:
         Q = "pgsb",
         XTRA = "",
         load = 4,
-        threads = 4
+        threads = 4,
+        time = 120,
     message:
         "Building minimap2 index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
     log:
