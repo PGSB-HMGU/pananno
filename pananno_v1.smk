@@ -38,7 +38,7 @@ use rule * from miniprot as miniprot_*
 rule all:
     input:
         rules.makeProject_all.input,
-#         rules.rnaseq_all.input,
-#         rules.miniprot_all.input,
+        rules.rnaseq_all.input,
+        rules.miniprot_all.input,
 #         rules.minimap2_all.input,
     default_target: True

@@ -32,6 +32,7 @@ rule all:
 # mapping RNAseq with STAR
 rule star_mapping:
     input:
+        idx = multiext("{genotype}/STAR_idx/", 'chrName.txt','chrLength.txt','chrStart.txt','chrNameLength.txt','genomeParameters.txt','Genome','SA','SAindex'),
         fq1 = lambda wildcards: config['RNASEQ'][wildcards.genotype][wildcards.sample]['fq1'],
         fq2 = lambda wildcards: config['RNASEQ'][wildcards.genotype][wildcards.sample]['fq2'],
     output:
@@ -51,8 +52,9 @@ rule star_mapping:
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
-        load = 2,
-        threads = 2,
+        load = 8,
+        threads = 8,
+        time = 480,
     message:
         "Running STAR on {wildcards.genotype} {wildcards.sample} using {resources.threads} threads and {resources.MB} MB"
     log:
@@ -77,7 +79,6 @@ rule star_mapping:
             # "--outWigType {params.outWigType} "
             # "--outWigStrand {params.outWigStrand} "
             "--outSAMstrandField intronMotif "
-            "--outTmpDir {params.tmpDir} "
             )
         if input_str_fq1.endswith('.bz2'):
             shell("STAR "
@@ -93,7 +94,6 @@ rule star_mapping:
             # "--outWigType {params.outWigType} "
             # "--outWigStrand {params.outWigStrand} "
             "--outSAMstrandField intronMotif "
-            "--outTmpDir {params.tmpDir} "
             )
         if input_str_fq1.endswith('.fastq'):
             shell("STAR "
@@ -108,7 +108,6 @@ rule star_mapping:
             # "--outWigType {params.outWigType} "
             # "--outWigStrand {params.outWigStrand} "
             "--outSAMstrandField intronMotif "
-            "--outTmpDir {params.tmpDir} "
             )
         if input_str_fq1.endswith('.fq'):
             shell("STAR "
@@ -123,5 +122,4 @@ rule star_mapping:
             # "--outWigType {params.outWigType} "
             # "--outWigStrand {params.outWigStrand} "
             "--outSAMstrandField intronMotif "
-            "--outTmpDir {params.tmpDir} "
             )
