@@ -31,14 +31,14 @@ rule decompres:
         job_name = "decompressing",
         logo = "logs/{genome}.decompressing.log.o",
         loge = "logs/{genome}.decompressing.log.e",
-    threads: 1
+    threads: 8
     resources:
         MB = 4000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
-        load = 1,
-        threads = 1,
+        load = 8,
+        threads = 8,
         time = 10,
     message:
         "decompressing and/or copying {wildcards.genome}"
@@ -109,14 +109,14 @@ rule miniprotidx:
         job_name = "miniprotidx",
         loge = "logs/{genome}.miniprotidx.log.e",
         logo = "logs/{genome}.miniprotidx.log.o",
-    threads: 8
+    threads: 4
     resources:
-        MB = 32000,
+        MB = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
-        load = 8,
-        threads = 8,
+        load = 4,
+        threads = 4,
         time = 120,
     message:
         "Building miniprot index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
@@ -140,7 +140,7 @@ rule minimap2_idx:
         logo = "logs/{genome}.minimapidx.log.o",
     threads: 4
     resources:
-        MB = 32000,
+        MB = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",

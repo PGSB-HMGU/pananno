@@ -42,7 +42,6 @@ rule all:
         expand("{genotype}/portcullis/portcullis.junctions.bed",genotype = config['RNASEQ']),
         expand("{genotype}/portcullis/portcullis.flt.pass.junctions.bed",genotype = config['RNASEQ']),
         expand("{genotype}/stringtie.merged.junc_flt.gtf", genotype = config['RNASEQ']),
-        
 
 
 # mapping RNAseq with STAR
@@ -253,7 +252,7 @@ rule portcullis_filter:
     input:
         tab = "{genotype}/portcullis/portcullis.junctions.tab"
     output:
-        out = multiext("{genotype}/portcullis/portcullis.flt.pass.junctions", ".bed", ".tab")
+        out = multiext("{genotype}/portcullis/portcullis.flt.pass.junctions", ".bed", ".tab"),
     params:
         job_name = "portcullis_flt",
         loge = "logs/{genotype}.portcullis_flt.log.e",
@@ -353,10 +352,10 @@ rule merge_stringtie:
 
 
 # run filter stringtie assemblies with portcullis splice junctions
-rule portcullis_filter:
+rule portcullis_filter_stringtie:
     input:
         gtf = "{genotype}/stringtie.merged.gtf",
-        bed = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed"
+        bed = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
     output:
         gtf = "{genotype}/stringtie.merged.junc_flt.gtf"
     params:
