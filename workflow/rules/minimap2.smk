@@ -3,7 +3,7 @@
 
 
 from Bio import SeqIO
-import os,re
+import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
 
@@ -25,7 +25,7 @@ rule all:
     input:
         expand("{samples}.mm2.bam", samples = getIsoSeqMappings()),
         expand("{samples}.mm2.gtf", samples = getIsoSeqMappings()),
-
+        expand("{genotype}/allsamples.lr.bam", genotype = config['ISOSEQ']),
 
 
 
@@ -47,7 +47,8 @@ rule minimap2_hq:
         Q = "pgsb",
         XTRA = "",
         load = 8,
-        threads = 8
+        threads = 8,
+        time = 360,
     message:
         "Mapping {wildcards.sample} to {wildcards.genotype} @ {resources.threads} threads and {resources.MB} MB"
     log:
@@ -67,6 +68,41 @@ rule minimap2_hq:
         "{input.reads} "
         "| samtools sort -O BAM - > {output.bam} "
 
+# merge BAM files
+rule minimap_sammerge:
+    input:
+        f1 = expand("{samples}.mm2.bam", samples=getIsoSeqMappings()),
+    output:
+        bam = "{genotype}/allsamples.lr.bam"
+    params:
+        job_name = "sam_merge",
+        loge = "logs/{genotype}.sam_merge.lr.log.e",
+        logo = "logs/{genotype}.sam_merge.lr.log.o",
+        bam = "{genotype}/isoseq",
+    threads: 8
+    resources:
+        MB = 32000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 8,
+        threads = 8,
+        time = 480
+    message:
+        "Merging bam files from {wildcards.genotype}"
+    log:
+        "logs/{genotype}.sam_merge.lr.log"
+    run:
+        files = glob.glob(params.bam+"/*.bam")
+        shell("samtools "
+        "merge "
+        "-@ {resources.threads}"
+        " {output.bam} "
+        "{files} ")
+
+
+
+
 rule convert_to_GTF:
     input:
         bam = "{genotype}/isoseq/{sample}.mm2.bam"
@@ -85,7 +121,8 @@ rule convert_to_GTF:
         Q = "pgsb",
         XTRA = "",
         load = 1,
-        threads = 1
+        threads = 1,
+        time = 60,
     message:
         "Converting {input.bam} to {output.gtf} @ {resources.threads} threads and {resources.MB} MB"
     log:

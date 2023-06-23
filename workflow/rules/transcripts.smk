@@ -7,6 +7,7 @@ import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
 
+BLASTFASTA = config['REFPROT']['sprot_plants']
 
 
 WRK_DIR = os.getcwd()
@@ -14,10 +15,17 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        expand("{samples}.mm2.bam", samples = getIsoSeqMappings()),
+        expand("{genotype}/stringtie.mix.gtf",genotype = config['RNASEQ']),
+        expand("{genotype}/{genotype}.transcripts.mik.tbl", genotype = config['RNASEQ']),
+        expand("{genotype}/configuration.transcripts.mik.yaml", genotype = config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.prepared.gtf", genotype = config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.prepared.fasta", genotype = config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.orfs.gff", genotype = config['RNASEQ']),
+        expand("{genotype}/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['RNASEQ']),
 
-# merge BAM files
-rule minimap_sammerge:
+
+# assembling transcripts
+rule stringtie_mixed:
     input:
         bam_sr = "{genotype}/allsamples.bam",
         bam_lr = "{genotype}/allsamples.lr.bam"
@@ -27,7 +35,6 @@ rule minimap_sammerge:
         job_name = "stringtie_mixed",
         loge = "logs/{genotype}.stringtie.mix.log.e",
         logo = "logs/{genotype}.stringtie.mix.log.o",
-        bam = "{genotype}/star",
     threads: 8
     resources:
         MB = 32000,
@@ -43,13 +50,187 @@ rule minimap_sammerge:
         "logs/{genotype}.stringtie.mix.log"
     shell:
         "stringtie  "
+        "--mix "
         "-m 150 "
         "-t "
         "-f 0.3 "
         "-p {resources.threads} "
-        "{input.bam} "
+        "{input.bam_sr} "
+        "{input.bam_lr} "
         "-o {output.gtf}"
 
+rule write_tbl:
+    input:
+#         trg = lambda wildcards: config['RNASEQ'],
+        gtf = "{genotype}/stringtie.mix.gtf",
+    output:
+        tbl = "{genotype}/{genotype}.transcripts.mik.tbl",
+    params:
+        job_name = "write_table",
+        logo = "logs/{genotype}.transcripts_mik.write_tbl.log.o",
+        loge = "logs/{genotype}.transcripts_mik.write_tbl.log.e",
+    threads: 1
+    resources:
+        MB = 2000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 60        
+    message:
+        "writing input table off"
+    log:
+        "logs/{genotype}.transcripts_mik.write_tbl.log"
+    run:
+        with open(output.tbl, "w") as fout:
+                print(input.gtf,"st","True","1","False","True","True",sep='\t',file=fout)
 
 
-        
+
+rule configure:
+    input:
+        lst = "{genotype}/{genotype}.transcripts.mik.tbl",
+        genome = "{genotype}/{genotype}.fa",
+        junc = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
+    output:
+        yaml = "{genotype}/configuration.transcripts.mik.yaml"
+    params:
+        job_name = "configure",
+        mode = "permissive",
+        score = "plant.yaml",
+        bt = BLASTFASTA,
+        loge = "logs/{genotype}.mikado.transcripts_mik.config.log.e",
+        logo = "logs/{genotype}.mikado.transcripts_mik.config.log.o",
+        outdir = "{genotype}",
+        threads = 1
+    threads: 1
+    resources:
+        MB = 2000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 60        
+    message:
+        "Configuring mikado "
+    log:
+        "logs/{genotype}.mikado.transcripts_mik.config.log"
+    shell:
+        "mikado "
+        "configure "
+        "--list {input.lst} "
+        "--reference {input.genome} "
+        "--mode {params.mode} "
+        "--scoring {params.score} "
+        "--copy-scoring {params.score} "
+        "-bt {params.bt} "
+        "--junctions {input.junc} "
+        "-od {params.outdir} "
+        "{output.yaml}"
+
+
+
+rule prepare:
+    input:
+        yaml = "{genotype}/configuration.transcripts.mik.yaml",
+    output:
+        gtf = "{genotype}/mikado_transcripts.prepared.gtf",
+        fasta = "{genotype}/mikado_transcripts.prepared.fasta",
+        log = "{genotype}/prepare.log"
+    params:
+        job_name = "prepare",
+        loge = "logs/mikado.transcripts_mik.prepare.log.e",
+        logo = "logs/mikado.transcripts_mik.prepare.log.o",
+        threads = 8
+    threads: 8
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 8,
+        threads = 8,
+        time = 480        
+    message:
+        "Preparing mikado "
+    log:
+        "logs/{genotype}.mikado.transcripts_mik.prepare.log"
+    shell:
+        "mikado "
+        "prepare "
+        "-p {resources.threads} "
+        "--out {output.gtf} "
+        "--out_fasta {output.fasta} "
+        "--json-conf {input.yaml}"
+
+rule prodigal:
+    input:
+        fasta = "{genotype}/mikado_transcripts.prepared.fasta",
+    output:
+        orfs = "{genotype}/mikado_transcripts.orfs.gff",
+    params:
+        job_name = "prodigal",
+        threads = 1,
+        logo = "logs/{genotype}.prodigal.log.o",
+        loge = "logs/{genotype}.prodigal.log.e",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480        
+    message:
+        "identifing ORFs"
+    log:
+        "logs/{genotype}.prodigal.log"
+    shell:
+        "prodigal "
+        "-i {input.fasta} "
+        "-g 1 "
+        "-o {output.orfs} "
+        "-f gff "
+
+
+rule diamond:
+    input:
+        fasta = "{genotype}/mikado_transcripts.prepared.fasta"
+    output:
+        blx = "{genotype}/blast_sensitive.mikado_transcripts.tsv.gz"
+    params:
+        job_name = "blofelding",
+        DB = BLASTFASTA,
+        threads = 16,
+        logo = "logs/{genotype}.blofelding.log.o",
+        loge = "logs/{genotype}.blofelding.log.e",
+    threads: 16
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 16,
+        threads = 16,
+        time = 480        
+    message:
+        "blofelding"
+    log:
+        "logs/{genotype}.blofelding.log"
+    shell:
+        "diamond "
+        "blastx "
+        "--threads {resources.threads} "
+        "--query {input.fasta} "
+        "--outfmt 6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore ppos btop "
+        "--max-target-seqs 10 "
+        "--matrix blosum62 "
+        "--evalue 1.0e-03 "
+        "--db {params.DB}.dmnd "
+        "--salltitles "
+        "--sensitive "
+        "--compress 1 "
+        "--out {output.blx} "

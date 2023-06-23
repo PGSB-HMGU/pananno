@@ -29,16 +29,23 @@ module minimap2:
     snakefile:
         "workflow/rules/minimap2.smk"
     config: config
+    
+module transcripts:
+    snakefile:
+        "workflow/rules/transcripts.smk"
+    config: config    
 
 use rule * from makeProject as makeProject_*
 use rule * from rnaseq as rnaseq_*
 use rule * from miniprot as miniprot_*
-# use rule * from minimap2 as minimap2_*
+use rule * from minimap2 as minimap2_*
+use rule * from transcripts as transcripts_*
 
 rule all:
     input:
         rules.makeProject_all.input,
-#         rules.rnaseq_all.input,
-#         rules.miniprot_all.input,
-#         rules.minimap2_all.input,
+        rules.rnaseq_all.input,
+        rules.miniprot_all.input,
+        rules.minimap2_all.input,
+        rules.transcripts_all.input,
     default_target: True
