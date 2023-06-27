@@ -15,40 +15,36 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        expand("{samples}_Aligned.sortedByCoord.out.bam", samples=getSTARMappings()),
+        expand("{genome}/{genome}.{prots}.miniprot.gff", genome = config['GENOME'], prots = config['REFPROT']),
+
  
 # run portcullis prepare
-rule portcullis_prep:
+rule convert_miniprot2hints:
     input:
-        bam = "{genotype}/allsamples.bam",
-        fasta = "{genotype}/{genotype}.fa"
+        gff = "{genome}/{genome}.{prots}.miniprot.gff",
     output:
 #         dir = directory("{genotype}/portcullis"),
-        csi = "{genotype}/portcullis/portcullis.sorted.alignments.bam.csi",
+        hints = "{genome}/{genome}.{prots}.miniprot.hints.gff"
     params:
-        job_name = "portcullis_prep",
-        loge = "logs/{genotype}.portcullis_prep.log.e",
-        logo = "logs/{genotype}.portcullis_prep.log.o",
-        prep = "{genotype}/portcullis"
-    threads: 8
+        job_name = "aln2hints",
+        loge = "logs/{genome}.{prots}.aln2hints.log.e",
+        logo = "logs/{genome}.{prots}.log.o",
+    threads: 1
     resources:
         MB = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
-        load = 8,
-        threads = 8,
+        load = 1,
+        threads = 1,
         time = 480,
     message:
-        "Preparing portcullis {wildcards.genotype}"
+        "Converting miniprot alignments to hints"
     log:
-        "logs/{genotype}.portcullis_prep.log"
+        "logs/{genome}.{prots}.aln2hints.log"
     shell:
-        "portcullis "
-        "prep "
-        "-c "
-        "-t {resources.threads} " 
-        "{input.fasta} "
-        "{input.bam} " 
-        "-o {params.prep} "
+        " ~/tools/GALBA/scripts/aln2hints.pl "
+        "--in={input.gff} "
+        "--out={output.hints} "
+        "--prg=miniprot "
 
