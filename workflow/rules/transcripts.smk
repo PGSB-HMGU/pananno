@@ -22,7 +22,9 @@ rule all:
         expand("{genotype}/mikado_transcripts.prepared.fasta", genotype = config['RNASEQ']),
         expand("{genotype}/mikado_transcripts.orfs.gff", genotype = config['RNASEQ']),
         expand("{genotype}/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['RNASEQ']),
-
+        expand("{genotype}/mikado_transcripts.db", genotype =  config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['RNASEQ']),
 
 # assembling transcripts
 rule stringtie_mixed:
@@ -234,3 +236,84 @@ rule diamond:
         "--sensitive "
         "--compress 1 "
         "--out {output.blx} "
+
+
+rule serialise:
+    input:
+         blx = "{genotype}/blast_sensitive.mikado_transcripts.tsv.gz",
+         orfs = "{genotype}/mikado_transcripts.orfs.gff",
+         yaml = "{genotype}/configuration.transcripts.mik.yaml",
+         fasta = "{genotype}/mikado_transcripts.prepared.fasta",
+         gtf = "{genotype}/mikado_transcripts.prepared.gtf",
+         junc = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
+    output:
+        db = "{genotype}/mikado_transcripts.db",
+    params:
+        job_name = "serialise",
+        loge = "logs/mikado.transcripts_mik.serialise.log.e",
+        logo = "logs/mikado.transcripts_mik.serialise.log.o",
+        threads = 8,
+        blastdb = BLASTFASTA,
+    threads: 8
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 8,
+        threads = 8,
+        time = 480        
+    message:
+        "mikado serialise"
+    log:
+        "logs/{genotype}.mikado.transcripts_mik.serialise.log"
+    shell:
+        "mikado "
+        "serialise "
+        "-p {params.threads} "
+        " --json-conf {input.yaml} "
+        "--tsv {input.blx} "
+        "--orfs {input.orfs} "
+        "--transcripts {input.fasta} "
+        "--blast_targets {params.blastdb} "
+        "--junctions {input.junc} "
+        "{wildcards.genotype}/mikado_transcripts.db "
+
+rule pick:
+    input:
+         yaml = "{genotype}/configuration.transcripts.mik.yaml",
+         db = "{genotype}/mikado_transcripts.db",
+    output:
+        loci = "{genotype}/mikado_transcripts.loci.gff3",
+        mono = "{genotype}/mikado_transcripts.monoloci.gff3",
+    params:
+        job_name = "picking",
+        loge = "logs/mikado.transcripts_mik.pick.log.e",
+        logo = "logs/mikado.transcripts_mik.pick.log.o",
+        threads = 8,
+        mono = "mikado_transcripts.monoloci.gff3",
+        loci = "mikado_transcripts.loci.gff3",
+        outdir = "{genotype}",
+    threads: 8
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 8,
+        threads = 8,
+        time = 480        
+    message:
+        "mikado picking "
+    log:
+        "logs/{genotype}.mikado.transcripts_mik.pick.log"
+    shell:
+        "mikado "
+        "pick "
+        "-p {params.threads} "
+        " --json-conf {input.yaml} "
+        "-db {input.db} "
+        "--monoloci-out {params.mono} "
+        "--loci-out {params.loci} "
+        "-od {params.outdir} "
+

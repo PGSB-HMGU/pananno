@@ -15,7 +15,7 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        expand("{genome}/{genome}.{prots}.miniprot.gff", genome = config['GENOME'], prots = config['REFPROT']),
+        expand("{genome}/{genome}.{prots}.miniprot.hints.gff", genome = config['GENOME'], prots = config['REFPROT']),
 
  
 # run portcullis prepare
