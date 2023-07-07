@@ -13,25 +13,62 @@ min_version("6.0")
 WRK_DIR = os.getcwd()
 
 
+
 rule all:
     input:
-        expand("{genome}/{genome}.{prots}.miniprot.hints.gff", genome = config['GENOME'], prots = config['REFPROT']),
+        expand("{genome}/{genome}.{prots}.miniprot.aln", genome = config['GENOME'], prots = config['REFPROT']),
+        expand("{genome}/{genome}.{prots}.miniprot_scored.gff", genome = config['GENOME'], prots = config['REFPROT']),
+        expand("{genome}/{genome}_{prots}_miniprothints/miniprot.gtf", genome = config['GENOME'], prots = config['REFPROT']),
+        expand("{genome}/{genome}_{prots}.miniprot_scored.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
+        expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
+        expand("{genome}/intron_hints.gff", genome = config['GENOME']),
+        expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
 
- 
-# run portcullis prepare
-rule convert_miniprot2hints:
+# run miniport 
+rule miniprot:
     input:
-        gff = "{genome}/{genome}.{prots}.miniprot.gff",
+        mpi = "{genome}/{genome}.mpi",
+        prots = lambda wildcards: config['REFPROT'][wildcards.prots],
     output:
-#         dir = directory("{genotype}/portcullis"),
-        hints = "{genome}/{genome}.{prots}.miniprot.hints.gff"
+        aln = "{genome}/{genome}.{prots}.miniprot.aln"
     params:
-        job_name = "aln2hints",
-        loge = "logs/{genome}.{prots}.aln2hints.log.e",
-        logo = "logs/{genome}.{prots}.log.o",
+        job_name = "miniprot",
+        loge = "logs/{genome}.{prots}.miniprot_hints.log.e",
+        logo = "logs/{genome}.{prots}.miniprot_hints.log.o",
+    threads: 8
+    resources:
+        MB = 64000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 8,
+        threads = 8,
+        time = 480,
+    message:
+        "Aligning {wildcards.prots} against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
+    log:
+        "logs/{genome}.{prots}.miniprot_hints.log"
+    shell:
+        "miniprot "
+        "-t {resources.threads} "
+        "--aln "
+        "{input.mpi} "
+        "{input.prots} "
+        "> {output.aln} "
+
+# run miniprot_boundary_scorer
+rule miniprot_boundary_scorer:
+    input:
+        aln = "{genome}/{genome}.{prots}.miniprot.aln"
+    output:
+        gff = "{genome}/{genome}.{prots}.miniprot_scored.gff"
+    params:
+        job_name = "miniprot_boundary_scorer",
+        loge = "logs/{genome}.{prots}.miniprot_boundary_scorer.log.e",
+        logo = "logs/{genome}.{prots}.miniprot_boundary_scorer.log.o",
     threads: 1
     resources:
-        MB = 32000,
+        MB = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -39,12 +76,166 @@ rule convert_miniprot2hints:
         threads = 1,
         time = 480,
     message:
-        "Converting miniprot alignments to hints"
+        "Scoring miniprot alignments"
+    log:
+        "logs/{genome}.{prots}.miniprot_boundary_scorer.log"
+    shell:
+        "~/tools/miniprot-boundary-scorer/miniprot_boundary_scorer "
+        "-s ~/tools/miniprot-boundary-scorer/blosum62.csv "
+        "-o  {output.gff} "
+        "< {input.aln} "
+        
+
+# run miniprothints
+rule miniprothints:
+    input:
+        gff = "{genome}/{genome}.{prots}.miniprot_scored.gff"
+    output:
+        out = "{genome}/{genome}_{prots}_miniprothints/miniprot.gtf"
+    params:
+        job_name = "miniprothints",
+        loge = "logs/{genome}.{prots}.miniprothints.log.e",
+        logo = "logs/{genome}.{prots}.miniprothints.log.o",
+        out = "{genome}/{genome}_{prots}_miniprothints"
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running miniprothints"
+    log:
+        "logs/{genome}.{prots}.miniprothints.log"
+    shell:
+        "~/tools/miniprothint/miniprothint.py "
+        "--workdir {params.out} "
+        "{input.gff} "
+        "--ignoreCoverage "
+
+
+# run aln2hints
+rule aln2hints:
+    input:
+        gff = "{genome}/{genome}_{prots}_miniprothints/miniprot.gtf"
+    output:
+        gff = "{genome}/{genome}_{prots}.miniprot_scored.hints.gff"
+    params:
+        job_name = "aln2hints",
+        loge = "logs/{genome}.{prots}.aln2hints.log.e",
+        logo = "logs/{genome}.{prots}.aln2hints.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running aln2hints"
     log:
         "logs/{genome}.{prots}.aln2hints.log"
     shell:
-        " ~/tools/GALBA/scripts/aln2hints.pl "
+        "~/tools/GALBA/scripts/aln2hints.pl "
         "--in={input.gff} "
-        "--out={output.hints} "
-        "--prg=miniprot "
+        "--out={output.gff} "
+        "--prg=miniprot"
+                
+# run aln2hints
+rule join_prothints:
+    input:
+        gff = expand("{genome}/{genome}_{prots}.miniprot_scored.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
+    output:
+        gff = "{genome}/miniprot.hints.gff"
+    params:
+        job_name = "join_prothints",
+        loge = "logs/{genome}.join_prothints.log.e",
+        logo = "logs/{genome}.join_prothints.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running join_prothints"
+    log:
+        "logs/{genome}.join_prothints.log"
+    shell:
+        "cat {input.gff} "
+        "| sort -n -k 4,4 | sort -s -n -k 5,5 | sort -s -k 3,3 | sort -s -k 1,1 | "
+        "~/tools/Augustus/scripts/join_mult_hints.pl "
+        "> {output.gff}"
+                
 
+
+
+# run aln2hints
+rule bam2hints:
+    input:
+        bam = "{genome}/allsamples.bam",
+    output:
+        gff = "{genome}/intron_hints.gff"
+    params:
+        job_name = "bam2hints",
+        loge = "logs/{genome}.bam2hints.log.e",
+        logo = "logs/{genome}.bam2hints.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running bam2hints"
+    log:
+        "logs/{genome}.bam2hints.log"
+    shell:
+        "bam2hints "
+        "--intronsonly "
+        "--in={input.bam} "
+        "--out={output.gff} "
+
+
+# filterIntronsFindStrand.pl
+rule filterIntronsFindStrand:
+    input:
+        gff = "{genome}/intron_hints.gff",
+        fasta = "{genome}/{genome}.fa"
+    output:
+        flt = "{genome}/intron_hints.flt.gff"
+    params:
+        job_name = "filterIntronsFindStrand",
+        loge = "logs/{genome}.filterIntronsFindStrand.log.e",
+        logo = "logs/{genome}.filterIntronsFindStrand.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running filterIntronsFindStrand"
+    log:
+        "logs/{genome}.filterIntronsFindStrand.log"
+    shell:
+        "~/tools/GALBA/scripts/filterIntronsFindStrand.pl "
+        "{input.fasta} "
+        "{input.gff} "
+        "--score 1 "
+        "> {output.flt}"
+                                                                
