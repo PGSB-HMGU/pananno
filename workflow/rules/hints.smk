@@ -4,6 +4,7 @@
 
 from Bio import SeqIO
 import os,re,glob,csv
+from collections import defaultdict
 from snakemake.utils import min_version
 min_version("6.0")
 
@@ -20,9 +21,14 @@ rule all:
         expand("{genome}/{genome}.{prots}.miniprot_scored.gff", genome = config['GENOME'], prots = config['REFPROT']),
         expand("{genome}/{genome}_{prots}_miniprothints/miniprot.gtf", genome = config['GENOME'], prots = config['REFPROT']),
         expand("{genome}/{genome}_{prots}.miniprot_scored.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
+        expand("{genome}/{genome}_{prots}.miniprot_scored.hc.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
+        expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
+
         expand("{genome}/intron_hints.gff", genome = config['GENOME']),
         expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
+        expand("{genome}/allsamples.bam.wig", genome = config['GENOME']),
+        expand("{genome}/ep_hints.gff", genome = config['GENOME']),
 
 # run miniport 
 rule miniprot:
@@ -145,11 +151,66 @@ rule aln2hints:
         "--in={input.gff} "
         "--out={output.gff} "
         "--prg=miniprot"
+
+rule aln2hints_hc:
+    input:
+        gff = "{genome}/{genome}_{prots}_miniprothints/hc.gff"
+    output:
+        gff = "{genome}/{genome}_{prots}.miniprot_scored.hc.hints.gff"
+    params:
+        job_name = "aln2hints",
+        loge = "logs/{genome}.{prots}.aln2hints.log.e",
+        logo = "logs/{genome}.{prots}.aln2hints.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running aln2hints"
+    log:
+        "logs/{genome}.{prots}.aln2hints.log"
+    run:
+        d = defaultdict(list)
+        grp = 1
+        with open(input.gff, "r") as fdh:
+            lines = csv.reader(fdh,delimiter="\t")
+            header = next(lines)
+            if header != None:
+                for line in lines:
+                    line[8] = line[8].replace(" ", "")
+                    tags = line[8].split(";")
+                    tags = {x.split('=')[0] : x.split('=')[1] for x in tags if '=' in x}
+        #                     print(tags,tags.keys())
+        #                     print(tags['prots'])
+                    d[tags['prots']].append(line)
+#             print()
+#             print(len(d))
+            with open(output.gff,"w") as fout:
+                for i in d:
+                    for n in d[i]:
+                        n[2] = re.sub('_codon','',n[2])
+#                         print(i,n[0:8],grp)
+                        print(*n[0:8],"grp="+str(grp)+";src=C;pri=4;",sep='\t',file=fout)
+#                     print(i,*d[i],"grp="+str(grp)+";src=C;pri=4;")
+                    grp += 1
+#                     for n in d[i]:
+#                         print(n)
+#                     print(*d[i],sep='\t')
+#                         print(,sep='\t')
+# 
+
+
                 
 # run aln2hints
 rule join_prothints:
     input:
         gff = expand("{genome}/{genome}_{prots}.miniprot_scored.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
+        gff_hc = expand("{genome}/{genome}_{prots}.miniprot_scored.hc.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
     output:
         gff = "{genome}/miniprot.hints.gff"
     params:
@@ -170,13 +231,14 @@ rule join_prothints:
     log:
         "logs/{genome}.join_prothints.log"
     shell:
-        "cat {input.gff} "
+        "cat {input.gff} {input.gff_hc} "
+        "| sed 's/miniprot2h/miniprothint/' "
         "| sort -n -k 4,4 | sort -s -n -k 5,5 | sort -s -k 3,3 | sort -s -k 1,1 | "
         "~/tools/Augustus/scripts/join_mult_hints.pl "
         "> {output.gff}"
                 
 
-
+### RNASeq hints
 
 # run aln2hints
 rule bam2hints:
@@ -238,4 +300,72 @@ rule filterIntronsFindStrand:
         "{input.gff} "
         "--score 1 "
         "> {output.flt}"
-                                                                
+
+
+
+# run bam2wig
+rule bam2wig:
+    input:
+        bam = "{genome}/allsamples.bam",
+    output:
+        wig = "{genome}/allsamples.bam.wig"
+    params:
+        job_name = "bam2wig",
+        loge = "logs/{genome}.bam2wig.log.e",
+        logo = "logs/{genome}.bam2wig.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running bam2wig"
+    log:
+        "logs/{genome}.bam2wig.log"
+    shell:
+        "bam2wig "
+        "{input.bam} "
+        "> {output.wig} "
+
+
+# run wig2hints
+rule wig2hints:
+    input:
+        wig = "{genome}/allsamples.bam.wig"
+    output:
+        ephints = "{genome}/ep_hints.gff"
+    params:
+        job_name = "bam2wig",
+        loge = "logs/{genome}.wig2hints.log.e",
+        logo = "logs/{genome}.wig2hints.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running wig2hints"
+    log:
+        "logs/{genome}.wig2hints.log"
+    shell:
+        "~/tools/Augustus/scripts/wig2hints.pl "
+        "--margin=10 "
+        "--minthresh=2 "
+        "--minscore=4 "
+        "--prune=0.1 "
+        "--src=W "
+        "--type=ep "
+        "--radius=4.5 "
+        "--pri=4 "
+        "--strand=\".\" "
+        "< {input.wig} "
+        ">  {output.ephints}"
+
