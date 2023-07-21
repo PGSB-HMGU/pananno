@@ -25,11 +25,16 @@ rule all:
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
 
-        expand("{genome}/intron_hints.gff", genome = config['GENOME']),
-        expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
-        expand("{genome}/allsamples.bam.wig", genome = config['GENOME']),
-        expand("{genome}/ep_hints.gff", genome = config['GENOME']),
+        expand("{genome}/allsamples.s.bam", genome = config['GENOME']),
+        expand("{genome}/allsamples.flt.bam", genome = config['GENOME']),
+        expand("{genome}/allsamples.flt.s.bam", genome = config['GENOME']),
 
+
+#         expand("{genome}/intron_hints.gff", genome = config['GENOME']),
+#         expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
+#         expand("{genome}/allsamples.bam.wig", genome = config['GENOME']),
+#         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
+# 
 # run miniport 
 rule miniprot:
     input:
@@ -56,8 +61,11 @@ rule miniprot:
         "logs/{genome}.{prots}.miniprot_hints.log"
     shell:
         "miniprot "
+        "-I "
+        "-u "
+        "--outn=1 "
+        "--aln "        
         "-t {resources.threads} "
-        "--aln "
         "{input.mpi} "
         "{input.prots} "
         "> {output.aln} "
@@ -97,7 +105,8 @@ rule miniprothints:
     input:
         gff = "{genome}/{genome}.{prots}.miniprot_scored.gff"
     output:
-        out = "{genome}/{genome}_{prots}_miniprothints/miniprot.gtf"
+        out = "{genome}/{genome}_{prots}_miniprothints/miniprot.gtf",
+        hc = "{genome}/{genome}_{prots}_miniprothints/hc.gff"
     params:
         job_name = "miniprothints",
         loge = "logs/{genome}.{prots}.miniprothints.log.e",
@@ -195,7 +204,7 @@ rule aln2hints_hc:
                     for n in d[i]:
                         n[2] = re.sub('_codon','',n[2])
 #                         print(i,n[0:8],grp)
-                        print(*n[0:8],"grp="+str(grp)+";src=C;pri=4;",sep='\t',file=fout)
+                        print(*n[0:8],"grp=c"+str(grp)+";src=C;pri=4;",sep='\t',file=fout)
 #                     print(i,*d[i],"grp="+str(grp)+";src=C;pri=4;")
                     grp += 1
 #                     for n in d[i]:
@@ -232,7 +241,6 @@ rule join_prothints:
         "logs/{genome}.join_prothints.log"
     shell:
         "cat {input.gff} {input.gff_hc} "
-        "| sed 's/miniprot2h/miniprothint/' "
         "| sort -n -k 4,4 | sort -s -n -k 5,5 | sort -s -k 3,3 | sort -s -k 1,1 | "
         "~/tools/Augustus/scripts/join_mult_hints.pl "
         "> {output.gff}"
@@ -240,10 +248,112 @@ rule join_prothints:
 
 ### RNASeq hints
 
+rule sortBambyreads:
+    input:
+        bam = "{genome}/allsamples.bam",
+    output:
+        bam = "{genome}/allsamples.s.bam"
+    params:
+        job_name = "sortBambyreads",
+        loge = "logs/{genome}.sortBambyreads.log.e",
+        logo = "logs/{genome}.sortBambyreads.log.o",
+    threads: 4
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 4,
+        threads = 4,
+        time = 480,
+    message:
+        "Sorting BAM by reads"
+    log:
+        "logs/{genome}.sortBambyreads.log"
+    shell:
+        "samtools "
+        "sort "
+        "-@ {resources.threads} "
+        "-n "
+        "-m 2G "
+        "-o {output.bam} "
+        "{input.bam} "
+
+
+
+
+# run aln2hints
+rule filterbam:
+    input:
+        bam = "{genome}/allsamples.s.bam",
+    output:
+        bam = "{genome}/allsamples.flt.bam"
+    params:
+        job_name = "filterBAM",
+        loge = "logs/{genome}.filterBAM.log.e",
+        logo = "logs/{genome}.filterBAM.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running filterBAM"
+    log:
+        "logs/{genome}.filterBAM.log"
+    shell:
+        "filterBam "
+        "--uniq "
+        "--paired "
+        "--pairwiseAlignments "
+        "--in "
+        "{input.bam} "
+        "--out "
+        "{output.bam} "
+
+
+rule sort_flt_BAM:
+    input:
+        bam = "{genome}/allsamples.flt.bam",
+    output:
+        bam = "{genome}/allsamples.flt.s.bam"
+    params:
+        job_name = "sort_flt_bam",
+        loge = "logs/{genome}.sort_flt_bam.log.e",
+        logo = "logs/{genome}.sort_flt_bam.log.o",
+    threads: 4
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 4,
+        threads = 4,
+        time = 480,
+    message:
+        "Sorting BAM"
+    log:
+        "logs/{genome}.sort_flt_bam.log"
+    shell:
+        "samtools "
+        "sort "
+        "-@ {resources.threads} "
+        "-m 2G "
+        "-o {output.bam} "
+        "{input.bam} "
+
+
+
+
+
 # run aln2hints
 rule bam2hints:
     input:
-        bam = "{genome}/allsamples.bam",
+        bam = "{genome}/allsamples.flt.bam",
     output:
         gff = "{genome}/intron_hints.gff"
     params:
