@@ -36,12 +36,12 @@ WRK_DIR = os.getcwd()
 rule all:
     input:
         expand("{samples}_Aligned.sortedByCoord.out.bam", samples=getSTARMappings()),
-#         expand("{genotype}/allsamples.bam", genotype = config['RNASEQ']),
-#         expand("{genotype}/stringtie.merged.gtf", genotype = config['RNASEQ']),
-#         expand("{genotype}/portcullis/portcullis.sorted.alignments.bam.csi", genotype = config['RNASEQ']),
-#         expand("{genotype}/portcullis/portcullis.junctions.bed",genotype = config['RNASEQ']),
-#         expand("{genotype}/portcullis/portcullis.flt.pass.junctions.bed",genotype = config['RNASEQ']),
-#         expand("{genotype}/stringtie.merged.junc_flt.gtf", genotype = config['RNASEQ']),
+        expand("{genotype}/allsamples.bam", genotype = config['RNASEQ']),
+        expand("{genotype}/stringtie.merged.gtf", genotype = config['RNASEQ']),
+        expand("{genotype}/portcullis/portcullis.sorted.alignments.bam.csi", genotype = config['RNASEQ']),
+        expand("{genotype}/portcullis/portcullis.junctions.bed",genotype = config['RNASEQ']),
+        expand("{genotype}/portcullis/portcullis.flt.pass.junctions.bed",genotype = config['RNASEQ']),
+        expand("{genotype}/stringtie.merged.junc_flt.gtf", genotype = config['RNASEQ']),
 
 
 # mapping RNAseq with STAR

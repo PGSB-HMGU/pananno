@@ -1,4 +1,4 @@
-#submit to cluter: snakemake -s /home/ibis/thomas.lux/workbench/plantanno/plantanno_v9.snakefile --reason --cluster "sbatch -p {resources.Q} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 100 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 7 --max-status-checks-per-second 7 --cluster-cancel
+#submit to cluter: --reason --cluster "sbatch -p cpu_p -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --time {resources.time} {resources.XTRA}" --jobs 100 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 7 --max-status-checks-per-second 7 --cluster-cancel scancel
 from Bio import SeqIO
 import os,re,sys,glob,csv
 from itertools import chain, islice
@@ -41,7 +41,7 @@ module hints:
     config: config
 
 use rule * from makeProject as makeProject_*
-#use rule * from rnaseq as rnaseq_*
+use rule * from rnaseq as rnaseq_*
 use rule * from miniprot as miniprot_*
 use rule * from minimap2 as minimap2_*
 use rule * from transcripts as transcripts_*
@@ -49,10 +49,10 @@ use rule * from hints as hints_*
 
 rule all:
     input:
-#         rules.makeProject_all.input,
-#         rules.rnaseq_all.input,
+        rules.makeProject_all.input,
+        rules.rnaseq_all.input,
+        rules.minimap2_all.input,
 #         rules.miniprot_all.input,
-#         rules.minimap2_all.input,
-#         rules.transcripts_all.input,
-        rules.hints_all.input,
+        rules.transcripts_all.input,
+#         rules.hints_all.input,
     default_target: True

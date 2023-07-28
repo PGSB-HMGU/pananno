@@ -32,7 +32,7 @@ rule all:
 rule minimap2_hq:
     input:
         mmi = "{genotype}/{genotype}.mmi",
-#         bed = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
+        bed = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
         reads = lambda wildcards: config['ISOSEQ'][wildcards.genotype][wildcards.sample],
     output:
         bam = "{genotype}/isoseq/{sample}.mm2.bam"
@@ -56,7 +56,7 @@ rule minimap2_hq:
     shell:
         "minimap2 "
         "-ax splice:hq "
-#         "--junc-bed {input.bed} "
+        "--junc-bed {input.bed} "
         "--cs=long "
         "-t {resources.threads} "
         "-uf "

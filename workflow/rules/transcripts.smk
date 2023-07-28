@@ -15,7 +15,7 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        expand("{genotype}/stringtie.mix.gtf",genotype = config['RNASEQ']),
+        expand("{genotype}/stringtie.mix.gtf",genotype = config['ISOSEQ']),
         expand("{genotype}/{genotype}.transcripts.mik.tbl", genotype = config['RNASEQ']),
         expand("{genotype}/configuration.transcripts.mik.yaml", genotype = config['RNASEQ']),
         expand("{genotype}/mikado_transcripts.prepared.gtf", genotype = config['RNASEQ']),
@@ -30,11 +30,12 @@ rule all:
 rule stringtie_mixed:
     input:
         bam_sr = "{genotype}/allsamples.bam",
-        bam_lr = "{genotype}/allsamples.lr.bam"
+#         
     output:
         gtf = "{genotype}/stringtie.mix.gtf",
     params:
         job_name = "stringtie_mixed",
+        bam_lr = "{genotype}/allsamples.lr.bam",
         loge = "logs/{genotype}.stringtie.mix.log.e",
         logo = "logs/{genotype}.stringtie.mix.log.o",
     threads: 8
@@ -50,16 +51,23 @@ rule stringtie_mixed:
         "Assembling transcripts from long-read and short-reads: {wildcards.genotype}"
     log:
         "logs/{genotype}.stringtie.mix.log"
-    shell:
-        "stringtie  "
-        "--mix "
-        "-m 150 "
-        "-t "
-        "-f 0.3 "
-        "-p {resources.threads} "
-        "{input.bam_sr} "
-        "{input.bam_lr} "
-        "-o {output.gtf}"
+    run:
+        print(wildcards.genotype)
+        print(config['ISOSEQ'].keys())
+        if wildcards.genotype in config['ISOSEQ'].keys():
+            shell("stringtie  "
+            "--mix "
+            "-m 150 "
+            "-t "
+            "-f 0.3 "
+            "-p {resources.threads} "
+            "{input.bam_sr} "
+            "{params.bam_lr} "
+            "-o {output.gtf}")
+        else:
+            shell("cp "
+            "{wildcards.genotype}/stringtie.merged.gtf "
+            "{output.gtf}")
 
 rule write_tbl:
     input:
@@ -69,6 +77,7 @@ rule write_tbl:
         tbl = "{genotype}/{genotype}.transcripts.mik.tbl",
     params:
         job_name = "write_table",
+        gtf = "{genotype}/stringtie.merged.gtf",
         logo = "logs/{genotype}.transcripts_mik.write_tbl.log.o",
         loge = "logs/{genotype}.transcripts_mik.write_tbl.log.e",
     threads: 1
@@ -86,8 +95,7 @@ rule write_tbl:
         "logs/{genotype}.transcripts_mik.write_tbl.log"
     run:
         with open(output.tbl, "w") as fout:
-                print(input.gtf,"st","True","1","False","True","True",sep='\t',file=fout)
-
+                print(input.gtf,"st","True","1","False","True","True",sep='\t',file=fout)            
 
 
 rule configure:
