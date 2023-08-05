@@ -31,9 +31,9 @@ rule all:
 
 
         expand("{genome}/intron_hints.gff", genome = config['GENOME']),
-#         expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
-#         expand("{genome}/allsamples.bam.wig", genome = config['GENOME']),
-#         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
+        expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
+        expand("{genome}/allsamples.bam.wig", genome = config['GENOME']),
+        expand("{genome}/ep_hints.gff", genome = config['GENOME']),
 # 
 # run miniport 
 rule miniprot:
