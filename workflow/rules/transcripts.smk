@@ -16,13 +16,13 @@ WRK_DIR = os.getcwd()
 rule all:
     input:
         expand("{genotype}/stringtie.mix.gtf",genotype = config['ISOSEQ']),
-        expand("{genotype}/{genotype}.transcripts.mik.tbl", genotype = config['RNASEQ']),
-        expand("{genotype}/configuration.transcripts.mik.yaml", genotype = config['RNASEQ']),
-        expand("{genotype}/mikado_transcripts.prepared.gtf", genotype = config['RNASEQ']),
-        expand("{genotype}/mikado_transcripts.prepared.fasta", genotype = config['RNASEQ']),
-        expand("{genotype}/mikado_transcripts.orfs.gff", genotype = config['RNASEQ']),
-        expand("{genotype}/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['RNASEQ']),
-        expand("{genotype}/mikado_transcripts.db", genotype =  config['RNASEQ']),
+        expand("{genotype}/transcripts/{genotype}.mikado.tbl", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/{genotype}.mikado.config.yaml", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/mikado_prepared.gtf", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/mikado_prepared.fasta", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/mikado_transcripts.orfs.gff", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['RNASEQ']),
+        expand("{genotype}/transcripts/mikado.db", genotype =  config['RNASEQ']),
         expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['RNASEQ']),
         expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['RNASEQ']),
 
@@ -52,8 +52,8 @@ rule stringtie_mixed:
     log:
         "logs/{genotype}.stringtie.mix.log"
     run:
-        print(wildcards.genotype)
-        print(config['ISOSEQ'].keys())
+#         print(wildcards.genotype)
+#         print(config['ISOSEQ'].keys())
         if wildcards.genotype in config['ISOSEQ'].keys():
             shell("stringtie  "
             "--mix "
@@ -74,7 +74,7 @@ rule write_tbl:
 #         trg = lambda wildcards: config['RNASEQ'],
         gtf = "{genotype}/stringtie.mix.gtf",
     output:
-        tbl = "{genotype}/{genotype}.transcripts.mik.tbl",
+        tbl = "{genotype}/transcripts/{genotype}.mikado.tbl",
     params:
         job_name = "write_table",
         gtf = "{genotype}/stringtie.merged.gtf",
@@ -100,11 +100,11 @@ rule write_tbl:
 
 rule configure:
     input:
-        lst = "{genotype}/{genotype}.transcripts.mik.tbl",
+        lst = "{genotype}/transcripts/{genotype}.mikado.tbl",
         genome = "{genotype}/{genotype}.fa",
         junc = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
     output:
-        yaml = "{genotype}/configuration.transcripts.mik.yaml"
+        yaml = "{genotype}/transcripts/{genotype}.mikado.config.yaml"
     params:
         job_name = "configure",
         mode = "permissive",
@@ -112,7 +112,7 @@ rule configure:
         bt = BLASTFASTA,
         loge = "logs/{genotype}.mikado.transcripts_mik.config.log.e",
         logo = "logs/{genotype}.mikado.transcripts_mik.config.log.o",
-        outdir = "{genotype}",
+        outdir = "{genotype}/transcripts",
         threads = 1
     threads: 1
     resources:
@@ -144,11 +144,11 @@ rule configure:
 
 rule prepare:
     input:
-        yaml = "{genotype}/configuration.transcripts.mik.yaml",
+        yaml = "{genotype}/transcripts/{genotype}.mikado.config.yaml",
     output:
-        gtf = "{genotype}/mikado_transcripts.prepared.gtf",
-        fasta = "{genotype}/mikado_transcripts.prepared.fasta",
-        log = "{genotype}/prepare.log"
+        gtf = "{genotype}/transcripts/mikado_prepared.gtf",
+        fasta = "{genotype}/transcripts/mikado_prepared.fasta",
+#         log = "{genotype}/prepare.log"
     params:
         job_name = "prepare",
         loge = "logs/mikado.transcripts_mik.prepare.log.e",
@@ -177,9 +177,9 @@ rule prepare:
 
 rule prodigal:
     input:
-        fasta = "{genotype}/mikado_transcripts.prepared.fasta",
+        fasta = "{genotype}/transcripts/mikado_prepared.fasta",
     output:
-        orfs = "{genotype}/mikado_transcripts.orfs.gff",
+        orfs = "{genotype}/transcripts/mikado_transcripts.orfs.gff",
     params:
         job_name = "prodigal",
         threads = 1,
@@ -208,9 +208,9 @@ rule prodigal:
 
 rule diamond:
     input:
-        fasta = "{genotype}/mikado_transcripts.prepared.fasta"
+        fasta = "{genotype}/transcripts/mikado_prepared.fasta"
     output:
-        blx = "{genotype}/blast_sensitive.mikado_transcripts.tsv.gz"
+        blx = "{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz"
     params:
         job_name = "blofelding",
         DB = BLASTFASTA,
@@ -248,28 +248,28 @@ rule diamond:
 
 rule serialise:
     input:
-         blx = "{genotype}/blast_sensitive.mikado_transcripts.tsv.gz",
-         orfs = "{genotype}/mikado_transcripts.orfs.gff",
-         yaml = "{genotype}/configuration.transcripts.mik.yaml",
-         fasta = "{genotype}/mikado_transcripts.prepared.fasta",
-         gtf = "{genotype}/mikado_transcripts.prepared.gtf",
+         blx = "{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz",
+         orfs = "{genotype}/transcripts/mikado_transcripts.orfs.gff",
+         yaml = "{genotype}/transcripts/{genotype}.mikado.config.yaml",
+         fasta = "{genotype}/transcripts/mikado_prepared.fasta",
+         gtf = "{genotype}/transcripts/mikado_prepared.gtf",
          junc = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
     output:
-        db = "{genotype}/mikado_transcripts.db",
+        db = "{genotype}/transcripts/mikado.db",
     params:
         job_name = "serialise",
         loge = "logs/mikado.transcripts_mik.serialise.log.e",
         logo = "logs/mikado.transcripts_mik.serialise.log.o",
-        threads = 8,
+        threads = 4,
         blastdb = BLASTFASTA,
-    threads: 8
+    threads: 4
     resources:
-        MB = 16000,
+        MB = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
-        load = 8,
-        threads = 8,
+        load = 4,
+        threads = 4,
         time = 480        
     message:
         "mikado serialise"
@@ -285,12 +285,12 @@ rule serialise:
         "--transcripts {input.fasta} "
         "--blast_targets {params.blastdb} "
         "--junctions {input.junc} "
-        "{wildcards.genotype}/mikado_transcripts.db "
+        "{wildcards.genotype}/transcripts/mikado.db "
 
 rule pick:
     input:
-         yaml = "{genotype}/configuration.transcripts.mik.yaml",
-         db = "{genotype}/mikado_transcripts.db",
+         yaml = "{genotype}/transcripts/{genotype}.mikado.config.yaml",
+         db = "{genotype}/transcripts/mikado.db",
     output:
         loci = "{genotype}/mikado_transcripts.loci.gff3",
         mono = "{genotype}/mikado_transcripts.monoloci.gff3",
@@ -298,18 +298,18 @@ rule pick:
         job_name = "picking",
         loge = "logs/mikado.transcripts_mik.pick.log.e",
         logo = "logs/mikado.transcripts_mik.pick.log.o",
-        threads = 8,
+        threads = 4,
         mono = "mikado_transcripts.monoloci.gff3",
         loci = "mikado_transcripts.loci.gff3",
         outdir = "{genotype}",
-    threads: 8
+    threads: 4
     resources:
         MB = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
-        load = 8,
-        threads = 8,
+        load = 4,
+        threads = 4,
         time = 480        
     message:
         "mikado picking "
@@ -324,4 +324,5 @@ rule pick:
         "--monoloci-out {params.mono} "
         "--loci-out {params.loci} "
         "-od {params.outdir} "
+        
 

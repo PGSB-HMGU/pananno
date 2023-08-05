@@ -52,7 +52,7 @@ rule all:
         rules.makeProject_all.input,
         rules.rnaseq_all.input,
         rules.minimap2_all.input,
-#         rules.miniprot_all.input,
+        rules.miniprot_all.input,
         rules.transcripts_all.input,
-#         rules.hints_all.input,
+        rules.hints_all.input,
     default_target: True

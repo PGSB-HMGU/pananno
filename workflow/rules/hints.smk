@@ -30,7 +30,7 @@ rule all:
         expand("{genome}/allsamples.flt.s.bam", genome = config['GENOME']),
 
 
-#         expand("{genome}/intron_hints.gff", genome = config['GENOME']),
+        expand("{genome}/intron_hints.gff", genome = config['GENOME']),
 #         expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
 #         expand("{genome}/allsamples.bam.wig", genome = config['GENOME']),
 #         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
@@ -353,7 +353,7 @@ rule sort_flt_BAM:
 # run aln2hints
 rule bam2hints:
     input:
-        bam = "{genome}/allsamples.flt.bam",
+        bam = "{genome}/allsamples.flt.s.bam",
     output:
         gff = "{genome}/intron_hints.gff"
     params:
