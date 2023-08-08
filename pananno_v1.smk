@@ -54,5 +54,5 @@ rule all:
         rules.minimap2_all.input,
         rules.miniprot_all.input,
         rules.transcripts_all.input,
-        rules.hints_all.input,
+#        rules.hints_all.input,
     default_target: True

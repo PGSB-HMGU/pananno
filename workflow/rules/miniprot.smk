@@ -37,7 +37,7 @@ rule miniprot:
         XTRA = "",
         load = 8,
         threads = 8,
-        time = 480,
+        time = 960,
     message:
         "Aligning {wildcards.prots} against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
     log:
