@@ -2,7 +2,9 @@
 # Version: master
 
 
+import Bio.SeqIO
 from Bio import SeqIO
+from Bio.SeqRecord import SeqRecord
 import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
@@ -25,6 +27,10 @@ rule all:
         expand("{genotype}/transcripts/mikado.db", genotype =  config['RNASEQ']),
         expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['RNASEQ']),
         expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.loci.cds.fa",genotype =  config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.loci.aa.fa",genotype =  config['RNASEQ']),
+
+
 
 # assembling transcripts
 rule stringtie_mixed:
@@ -325,4 +331,69 @@ rule pick:
         "--loci-out {params.loci} "
         "-od {params.outdir} "
         
+
+rule write_cds:
+    input:
+         loci = "{genotype}/mikado_transcripts.loci.gff3",
+         genome = "{genotype}/{genotype}.fa",
+    output:
+        cds = "{genotype}/mikado_transcripts.loci.cds.fa",
+    params:
+        job_name = "write_cds",
+        loge = "logs/mikado.transcripts_mik.write_cds.log.e",
+        logo = "logs/mikado.transcripts_mik.write_cds.log.o",
+        threads = 1,
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480        
+    message:
+        "writing cds "
+    log:
+        "logs/{genotype}.mikado.transcripts_mik.write_cds.log"
+    shell:
+        "gffread "
+        "-g {input.genome} "
+        "{input.loci} "
+        "-x {output.cds} "
+
+
+rule write_proteins:
+    input:
+        cds = "{genotype}/mikado_transcripts.loci.cds.fa",
+    output:
+        prot = "{genotype}/mikado_transcripts.loci.aa.fa",
+    params:
+        job_name = "write_cds",
+        loge = "logs/mikado.transcripts_mik.write_prot.log.e",
+        logo = "logs/mikado.transcripts_mik.write_prot.log.o",
+        threads = 1,
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480        
+    message:
+        "writing protein"
+    log:
+        "logs/{genotype}.mikado.transcripts_mik.write_aa.log"
+    run:
+        with open(output.prot, "w") as outfile:
+            for record in SeqIO.parse(input.cds, "fasta"):
+                if len(str(record.seq)) % 3 == 0:
+                    tmprecord = SeqRecord(record.seq.translate(), id=record.id, description="")
+                    SeqIO.write(tmprecord, outfile, "fasta")
+
+
+
+
 

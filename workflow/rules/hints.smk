@@ -17,11 +17,11 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        expand("{genome}/{genome}.{prots}.miniprot.aln", genome = config['GENOME'], prots = config['REFPROT']),
-        expand("{genome}/{genome}.{prots}.miniprot_scored.gff", genome = config['GENOME'], prots = config['REFPROT']),
-        expand("{genome}/{genome}_{prots}_miniprothints/miniprot.gtf", genome = config['GENOME'], prots = config['REFPROT']),
-        expand("{genome}/{genome}_{prots}.miniprot_scored.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
-        expand("{genome}/{genome}_{prots}.miniprot_scored.hc.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
+        expand("{genome}/{genome}.uniref_plants_c50.miniprot.aln", genome = config['GENOME']),
+        expand("{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff", genome = config['GENOME']),
+        expand("{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf", genome = config['GENOME']),
+        expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
+        expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
 
@@ -32,20 +32,20 @@ rule all:
 
         expand("{genome}/intron_hints.gff", genome = config['GENOME']),
         expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
-        expand("{genome}/allsamples.bam.wig", genome = config['GENOME']),
+        expand("{genome}/allsamples.flt.s.wig", genome = config['GENOME']),
         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
 # 
 # run miniport 
 rule miniprot:
     input:
         mpi = "{genome}/{genome}.mpi",
-        prots = lambda wildcards: config['REFPROT'][wildcards.prots],
+        prots = config['REFPROT']['uniref_plants_c50'],
     output:
-        aln = "{genome}/{genome}.{prots}.miniprot.aln"
+        aln = "{genome}/{genome}.uniref_plants_c50.miniprot.aln"
     params:
         job_name = "miniprot",
-        loge = "logs/{genome}.{prots}.miniprot_hints.log.e",
-        logo = "logs/{genome}.{prots}.miniprot_hints.log.o",
+        loge = "logs/{genome}.uniref_plants_c50.miniprot_hints.log.e",
+        logo = "logs/{genome}.uniref_plants_c50.miniprot_hints.log.o",
     threads: 8
     resources:
         MB = 64000,
@@ -56,9 +56,9 @@ rule miniprot:
         threads = 8,
         time = 480,
     message:
-        "Aligning {wildcards.prots} against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
+        "Aligning uniref_plants_c50 against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
     log:
-        "logs/{genome}.{prots}.miniprot_hints.log"
+        "logs/{genome}.uniref_plants_c50.miniprot_hints.log"
     shell:
         "miniprot "
         "-I "
@@ -73,13 +73,13 @@ rule miniprot:
 # run miniprot_boundary_scorer
 rule miniprot_boundary_scorer:
     input:
-        aln = "{genome}/{genome}.{prots}.miniprot.aln"
+        aln = "{genome}/{genome}.uniref_plants_c50.miniprot.aln"
     output:
-        gff = "{genome}/{genome}.{prots}.miniprot_scored.gff"
+        gff = "{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff"
     params:
         job_name = "miniprot_boundary_scorer",
-        loge = "logs/{genome}.{prots}.miniprot_boundary_scorer.log.e",
-        logo = "logs/{genome}.{prots}.miniprot_boundary_scorer.log.o",
+        loge = "logs/{genome}.uniref_plants_c50.miniprot_boundary_scorer.log.e",
+        logo = "logs/{genome}.uniref_plants_c50.miniprot_boundary_scorer.log.o",
     threads: 1
     resources:
         MB = 16000,
@@ -92,7 +92,7 @@ rule miniprot_boundary_scorer:
     message:
         "Scoring miniprot alignments"
     log:
-        "logs/{genome}.{prots}.miniprot_boundary_scorer.log"
+        "logs/{genome}.uniref_plants_c50.miniprot_boundary_scorer.log"
     shell:
         "~/tools/miniprot-boundary-scorer/miniprot_boundary_scorer "
         "-s ~/tools/miniprot-boundary-scorer/blosum62.csv "
@@ -103,15 +103,15 @@ rule miniprot_boundary_scorer:
 # run miniprothints
 rule miniprothints:
     input:
-        gff = "{genome}/{genome}.{prots}.miniprot_scored.gff"
+        gff = "{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff"
     output:
-        out = "{genome}/{genome}_{prots}_miniprothints/miniprot.gtf",
-        hc = "{genome}/{genome}_{prots}_miniprothints/hc.gff"
+        out = "{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf",
+        hc = "{genome}/{genome}_uniref_plants_c50_miniprothints/hc.gff"
     params:
         job_name = "miniprothints",
-        loge = "logs/{genome}.{prots}.miniprothints.log.e",
-        logo = "logs/{genome}.{prots}.miniprothints.log.o",
-        out = "{genome}/{genome}_{prots}_miniprothints"
+        loge = "logs/{genome}.uniref_plants_c50.miniprothints.log.e",
+        logo = "logs/{genome}.uniref_plants_c50.miniprothints.log.o",
+        out = "{genome}/{genome}_uniref_plants_c50_miniprothints"
     threads: 1
     resources:
         MB = 16000,
@@ -124,7 +124,7 @@ rule miniprothints:
     message:
         "Running miniprothints"
     log:
-        "logs/{genome}.{prots}.miniprothints.log"
+        "logs/{genome}.uniref_plants_c50.miniprothints.log"
     shell:
         "~/tools/miniprothint/miniprothint.py "
         "--workdir {params.out} "
@@ -135,13 +135,13 @@ rule miniprothints:
 # run aln2hints
 rule aln2hints:
     input:
-        gff = "{genome}/{genome}_{prots}_miniprothints/miniprot.gtf"
+        gff = "{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf"
     output:
-        gff = "{genome}/{genome}_{prots}.miniprot_scored.hints.gff"
+        gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff"
     params:
         job_name = "aln2hints",
-        loge = "logs/{genome}.{prots}.aln2hints.log.e",
-        logo = "logs/{genome}.{prots}.aln2hints.log.o",
+        loge = "logs/{genome}.uniref_plants_c50.aln2hints.log.e",
+        logo = "logs/{genome}.uniref_plants_c50.aln2hints.log.o",
     threads: 1
     resources:
         MB = 16000,
@@ -154,7 +154,7 @@ rule aln2hints:
     message:
         "Running aln2hints"
     log:
-        "logs/{genome}.{prots}.aln2hints.log"
+        "logs/{genome}.uniref_plants_c50.aln2hints.log"
     shell:
         "~/tools/GALBA/scripts/aln2hints.pl "
         "--in={input.gff} "
@@ -163,13 +163,13 @@ rule aln2hints:
 
 rule aln2hints_hc:
     input:
-        gff = "{genome}/{genome}_{prots}_miniprothints/hc.gff"
+        gff = "{genome}/{genome}_uniref_plants_c50_miniprothints/hc.gff"
     output:
-        gff = "{genome}/{genome}_{prots}.miniprot_scored.hc.hints.gff"
+        gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff"
     params:
         job_name = "aln2hints",
-        loge = "logs/{genome}.{prots}.aln2hints.log.e",
-        logo = "logs/{genome}.{prots}.aln2hints.log.o",
+        loge = "logs/{genome}.uniref_plants_c50.aln2hints.log.e",
+        logo = "logs/{genome}.uniref_plants_c50.aln2hints.log.o",
     threads: 1
     resources:
         MB = 16000,
@@ -182,7 +182,7 @@ rule aln2hints_hc:
     message:
         "Running aln2hints"
     log:
-        "logs/{genome}.{prots}.aln2hints.log"
+        "logs/{genome}.uniref_plants_c50.aln2hints.log"
     run:
         d = defaultdict(list)
         grp = 1
@@ -218,8 +218,8 @@ rule aln2hints_hc:
 # run aln2hints
 rule join_prothints:
     input:
-        gff = expand("{genome}/{genome}_{prots}.miniprot_scored.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
-        gff_hc = expand("{genome}/{genome}_{prots}.miniprot_scored.hc.hints.gff",genome = config['GENOME'], prots = config['REFPROT']),
+        gff = expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
+        gff_hc = expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
     output:
         gff = "{genome}/miniprot.hints.gff"
     params:
@@ -416,9 +416,9 @@ rule filterIntronsFindStrand:
 # run bam2wig
 rule bam2wig:
     input:
-        bam = "{genome}/allsamples.bam",
+        bam = "{genome}/allsamples.flt.s.bam",
     output:
-        wig = "{genome}/allsamples.bam.wig"
+        wig = "{genome}/allsamples.flt.s.wig"
     params:
         job_name = "bam2wig",
         loge = "logs/{genome}.bam2wig.log.e",
@@ -445,7 +445,7 @@ rule bam2wig:
 # run wig2hints
 rule wig2hints:
     input:
-        wig = "{genome}/allsamples.bam.wig"
+        wig = "{genome}/allsamples.flt.s.wig"
     output:
         ephints = "{genome}/ep_hints.gff"
     params:
