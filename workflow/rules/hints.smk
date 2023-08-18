@@ -29,11 +29,14 @@ rule all:
         expand("{genome}/allsamples.flt.bam", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.s.bam", genome = config['GENOME']),
 
-
         expand("{genome}/intron_hints.gff", genome = config['GENOME']),
         expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.s.wig", genome = config['GENOME']),
         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
+
+        expand("{genome}/hints.EDTA.gff", genome = config['EDTA'])
+
+
 # 
 # run miniport 
 rule miniprot:
@@ -478,4 +481,39 @@ rule wig2hints:
         "--strand=\".\" "
         "< {input.wig} "
         ">  {output.ephints}"
+
+
+
+# make hints from EDTA TEs
+rule EDTA2hints:
+    input:
+        TE = lambda wildcards: config['EDTA'][wildcards.genome],
+    output:
+        hints = "{genome}/hints.EDTA.gff"
+    params:
+        job_name = "TE2hints",
+        loge = "logs/{genome}.EDTA2hints.log.e",
+        logo = "logs/{genome}.EDTA2hints.log.e",
+    threads: 1
+    resources:
+        MB = 4000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Converting {input.TE}"
+    log:
+        "logs/{genome}.EDTA2hints.log"
+        
+    run:
+        with open(output.hints,"w") as fout:
+            with open(input.TE,"r") as fdh:
+                reader = csv.reader(fdh, delimiter="\t")
+                for line in reader:
+                    if len(line) == 9:
+                        print(line[0],"RepeatMasker\tnonexonpart",line[3],line[4],"0\t.\t.\tsrc=RM",sep="\t", file = fout)
+
 
