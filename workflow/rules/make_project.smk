@@ -70,14 +70,14 @@ rule STAR_idx:
         genomeChrBinNbits = '18',
         genomeSAindexNbases = '13',
 #         limitGenomeGenerateRAM = '488148149330',
-        limitGenomeGenerateRAM = '256000000000',
+        limitGenomeGenerateRAM = '512000000000',
         threads = 1,
         job_name = "STAR_idx",
         logo = "logs/{genome}.buildingSTARidx.log.o",
         loge = "logs/{genome}.buildingSTARidx.log.e",
     threads: 1
     resources:
-        MB = 256000,
+        MB = 512000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
