@@ -80,10 +80,10 @@ rule STAR_idx:
         MB = 512000,
         nodes = 1,
         Q = "pgsb",
-        XTRA = "",
+        XTRA = "--qos cpu_reservation --reservation pgsb_users",
         load = 1,
         threads = 1,
-        time = 2880,
+        time = 20160,
     message:
         "Building STAR index for {wildcards.genome}"
     log:

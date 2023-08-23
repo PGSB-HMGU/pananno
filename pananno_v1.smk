@@ -1,4 +1,4 @@
-#submit to cluter: --reason --cluster "sbatch -p cpu_p -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --time {resources.time} {resources.XTRA}" --jobs 100 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 7 --max-status-checks-per-second 7 --cluster-cancel scancel
+#submit to cluter: --reason -p --cluster "sbatch -p cpu_p -N {resources.nodes} --cpus-per-task {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --time {resources.time} --qos cpu_normal {resources.XTRA}" --jobs 100 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 7 --max-status-checks-per-second 7 --cluster-cancel scancel
 from Bio import SeqIO
 import os,re,sys,glob,csv
 from itertools import chain, islice
@@ -39,6 +39,13 @@ module hints:
     snakefile:
         "workflow/rules/hints.smk"
     config: config
+
+module abinitio:
+    snakefile:
+        "workflow/rules/abinitio.smk"
+    config: config
+
+
 
 use rule * from makeProject as makeProject_*
 use rule * from rnaseq as rnaseq_*

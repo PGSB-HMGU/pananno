@@ -17,25 +17,29 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
+        # protein hints
         expand("{genome}/{genome}.uniref_plants_c50.miniprot.aln", genome = config['GENOME']),
         expand("{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff", genome = config['GENOME']),
         expand("{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf", genome = config['GENOME']),
         expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
         expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
-        expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
 
+        # intron/ep hints based on RNASEQ
         expand("{genome}/allsamples.s.bam", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.bam", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.s.bam", genome = config['GENOME']),
-
         expand("{genome}/intron_hints.gff", genome = config['GENOME']),
         expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.s.wig", genome = config['GENOME']),
         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
+        expand("{genome}/hints.intron_extrinsic.gff", genome = config['GENOME']),
 
-        expand("{genome}/hints.EDTA.gff", genome = config['EDTA'])
+        # TE "anti"-hints
+        expand("{genome}/hints.EDTA.gff", genome = config['EDTA']),
 
+        # combine all
+        expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
 
 # 
 # run miniport 
@@ -484,6 +488,40 @@ rule wig2hints:
 
 
 
+# merging hints from rnaseq
+rule merge_extrinsic_hints:
+    input:
+        intron = "{genome}/intron_hints.flt.gff",
+        ep = "{genome}/ep_hints.gff"
+    output:
+        gff = "{genome}/hints.intron_extrinsic.gff"
+    params:
+        job_name = "merge_intron_ep",
+        loge = "logs/{genome}.merge_extrinsic_hints.log.e",
+        logo = "logs/{genome}.merge_extrinsic_hints.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "merging intron and ep hints"
+    log:
+        "logs/{genome}.merge_extrinsic_hints.log"
+    shell:
+        "cat {input.intron} {input.ep} "
+        "| sort -n -k 4,4 "
+        "| sort -s -n -k 5,5 "
+        "| sort -s -k 3,3 "
+        "| sort -s -k 1,1 "
+        "| join_mult_hints.pl > {output.gff} "
+
+
+
 # make hints from EDTA TEs
 rule EDTA2hints:
     input:
@@ -515,5 +553,52 @@ rule EDTA2hints:
                 for line in reader:
                     if len(line) == 9:
                         print(line[0],"RepeatMasker\tnonexonpart",line[3],line[4],"0\t.\t.\tsrc=RM",sep="\t", file = fout)
+
+
+
+
+# combine all hints
+def hints_combine_input(wildcards):
+    tmpgffs = []
+    if "REFPROT" in config.keys():
+        tmpgffs.append("{genome}/miniprot.hints.gff")
+    if "RNASEQ" in config.keys():
+        tmpgffs.append("{genome}/hints.intron_extrinsic.gff")
+#     if "ISOSEQ" in config.keys():
+#         tmpgffs.append("hints.gmap.pacbio.combined.ep.gff")
+    if "EDTA" in config.keys():
+        tmpgffs.append("{genome}/hints.EDTA.gff")
+    return(tmpgffs)
+
+
+
+rule combine_all_hints:
+    input:
+        gffs = hints_combine_input,
+    output:
+        hints = "{genome}/hints.all_combined.gff"
+    params:
+        job_name = "combinehints",
+        loge = "logs/{genome}.combinehints.log.e",
+        logo = "logs/{genome}.combinehints.log.e",
+    threads: 1
+    resources:
+        MB = 4000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Combine all hints"
+    log:
+        "logs/{genome}.combinehints.log"
+    shell:
+        "cat {input.gffs} "
+        "| sort -n -k4,4 "
+        "| sort -s -n -k5,5 "
+        "| sort -s -k1,1 "
+        "> {output.hints} "
 
 

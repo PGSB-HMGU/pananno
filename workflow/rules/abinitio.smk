@@ -37,6 +37,37 @@ rule all:
         expand("{genome}/hints.EDTA.gff", genome = config['EDTA'])
 
 
+
+
+# write lengths of genome to file
+rule get_seglengths:
+    input:
+        genome = "{genome}/{genome}.fa",
+    output:
+        lengths = "{genome}/{genome}.lengths"
+    params:
+        job_name = "get_lengths",
+        memory = "1G",
+        loge = "logs/{genome}.writelengths.log.e",
+        logo = "logs/{genome}.writelengths.log.o",
+    threads: 1
+    resources:
+        MB = 4000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Writing length of chromosomes of {input.genome}"
+    log:
+        "logs/{genome}.writelengths.log"
+    run:
+        with open(output.lengths,"w") as out:
+            for current_seq in SeqIO.parse(input.genome, "fasta"):
+                print("genome/"+current_seq.id+".fa\t1\t", len(current_seq.seq),file = out)
+
 # 
 # run miniport 
 rule miniprot:
