@@ -53,6 +53,7 @@ use rule * from miniprot as miniprot_*
 use rule * from minimap2 as minimap2_*
 use rule * from transcripts as transcripts_*
 use rule * from hints as hints_*
+use rule * from abinitio as abinitio_*
 
 rule all:
     input:
@@ -62,4 +63,5 @@ rule all:
         rules.miniprot_all.input,
         rules.transcripts_all.input,
         rules.hints_all.input,
+        rules.abinitio_all.input,
     default_target: True

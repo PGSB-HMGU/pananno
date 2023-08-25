@@ -3,12 +3,20 @@
 
 
 from Bio import SeqIO
-import os,re,glob,csv
+import os,re,glob,csv,gffutils
 from collections import defaultdict
 from snakemake.utils import min_version
 min_version("6.0")
 
 
+def aggregate_augustus(wildcards):
+    checkpoint_output = checkpoints.abinitio_joblist.get(**wildcards).output[0]
+    file_names = []
+    for line in open(checkpoint_output).readlines():
+            l = line.split(" ")
+            tmp = re.sub("--outfile=","",l[5])
+            file_names.append(tmp)
+    return file_names
 
 
 WRK_DIR = os.getcwd()
@@ -17,39 +25,25 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        expand("{genome}/{genome}.uniref_plants_c50.miniprot.aln", genome = config['GENOME']),
-        expand("{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff", genome = config['GENOME']),
-        expand("{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf", genome = config['GENOME']),
-        expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
-        expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
-        expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
-        expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
-
-        expand("{genome}/allsamples.s.bam", genome = config['GENOME']),
-        expand("{genome}/allsamples.flt.bam", genome = config['GENOME']),
-        expand("{genome}/allsamples.flt.s.bam", genome = config['GENOME']),
-
-        expand("{genome}/intron_hints.gff", genome = config['GENOME']),
-        expand("{genome}/intron_hints.flt.gff", genome = config['GENOME']),
-        expand("{genome}/allsamples.flt.s.wig", genome = config['GENOME']),
-        expand("{genome}/ep_hints.gff", genome = config['GENOME']),
-
-        expand("{genome}/hints.EDTA.gff", genome = config['EDTA'])
-
-
+#         expand("{genotype}/genome_chunks/contigs.fa", genotype = config['GENOME']),
+        expand("{genotype}/{genotype}.lengths", genotype = config['GENOME']),
+        expand("{genotype}/abinitio_jobs.lst", genotype = config['GENOME']),
+        expand("{genotype}/augustus.contigs.gff", genotype = config['GENOME']),
+        expand("{genotype}/augustus.hints.all_combined.gff3", genotype = config['GENOME']),
+        expand("{genotype}/augustus.hints.all_combined.supported.gff3", genotype = config['GENOME']),
 
 
 # write lengths of genome to file
-rule get_seglengths:
+rule split_genome:
     input:
-        genome = "{genome}/{genome}.fa",
+        genome = "{genotype}/{genotype}.fa",
     output:
-        lengths = "{genome}/{genome}.lengths"
+        lengths = "{genotype}/{genotype}.lengths",
+        contigs = "{genotype}/genome_chunks/contigs.fa"
     params:
-        job_name = "get_lengths",
-        memory = "1G",
-        loge = "logs/{genome}.writelengths.log.e",
-        logo = "logs/{genome}.writelengths.log.o",
+        job_name = "split_genome",
+        loge = "logs/{genotype}.splitgenome.log.e",
+        logo = "logs/{genotype}.splitgenome.log.o",
     threads: 1
     resources:
         MB = 4000,
@@ -60,471 +54,37 @@ rule get_seglengths:
         threads = 1,
         time = 480,
     message:
-        "Writing length of chromosomes of {input.genome}"
+        "Splitting genome into chunks"
     log:
-        "logs/{genome}.writelengths.log"
+        "logs/{genotype}.splitgenome.log"
     run:
-        with open(output.lengths,"w") as out:
-            for current_seq in SeqIO.parse(input.genome, "fasta"):
-                print("genome/"+current_seq.id+".fa\t1\t", len(current_seq.seq),file = out)
+        shell("mkdir -p {wildcards.genotype}/genome_chunks" )
+        for current_seq in SeqIO.parse(input.genome, "fasta"):
+            if len(current_seq.seq) >= 500001:
+                with open(wildcards.genotype+"/genome_chunks/"+current_seq.id+".fa","w") as out:
+                    print(">"+current_seq.id+"\n"+current_seq.seq,file = out)
+            else:
+                with open(wildcards.genotype+"/genome_chunks/contigs.fa","a") as out:
+                    print(">"+current_seq.id+"\n"+current_seq.seq,file = out)
+        for current_seq in SeqIO.parse(input.genome, "fasta"):
+            if len(current_seq.seq) >= 500001:
+                with open(wildcards.genotype+"/"+wildcards.genotype+".lengths","a") as out:
+                    print(wildcards.genotype+"/genome_chunks/"+current_seq.id+".fa\t1\t", len(current_seq.seq),file = out)
 
-# 
-# run miniport 
-rule miniprot:
+
+# write job list for augustus
+checkpoint abinitio_joblist:
     input:
-        mpi = "{genome}/{genome}.mpi",
-        prots = config['REFPROT']['uniref_plants_c50'],
+        lengths = "{genotype}/{genotype}.lengths"
     output:
-        aln = "{genome}/{genome}.uniref_plants_c50.miniprot.aln"
+        joblist = "{genotype}/abinitio_jobs.lst"
     params:
-        job_name = "miniprot",
-        loge = "logs/{genome}.uniref_plants_c50.miniprot_hints.log.e",
-        logo = "logs/{genome}.uniref_plants_c50.miniprot_hints.log.o",
-    threads: 8
-    resources:
-        MB = 64000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 8,
-        threads = 8,
-        time = 480,
-    message:
-        "Aligning uniref_plants_c50 against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
-    log:
-        "logs/{genome}.uniref_plants_c50.miniprot_hints.log"
-    shell:
-        "miniprot "
-        "-I "
-        "-u "
-        "--outn=1 "
-        "--aln "        
-        "-t {resources.threads} "
-        "{input.mpi} "
-        "{input.prots} "
-        "> {output.aln} "
-
-# run miniprot_boundary_scorer
-rule miniprot_boundary_scorer:
-    input:
-        aln = "{genome}/{genome}.uniref_plants_c50.miniprot.aln"
-    output:
-        gff = "{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff"
-    params:
-        job_name = "miniprot_boundary_scorer",
-        loge = "logs/{genome}.uniref_plants_c50.miniprot_boundary_scorer.log.e",
-        logo = "logs/{genome}.uniref_plants_c50.miniprot_boundary_scorer.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Scoring miniprot alignments"
-    log:
-        "logs/{genome}.uniref_plants_c50.miniprot_boundary_scorer.log"
-    shell:
-        "~/tools/miniprot-boundary-scorer/miniprot_boundary_scorer "
-        "-s ~/tools/miniprot-boundary-scorer/blosum62.csv "
-        "-o  {output.gff} "
-        "< {input.aln} "
-        
-
-# run miniprothints
-rule miniprothints:
-    input:
-        gff = "{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff"
-    output:
-        out = "{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf",
-        hc = "{genome}/{genome}_uniref_plants_c50_miniprothints/hc.gff"
-    params:
-        job_name = "miniprothints",
-        loge = "logs/{genome}.uniref_plants_c50.miniprothints.log.e",
-        logo = "logs/{genome}.uniref_plants_c50.miniprothints.log.o",
-        out = "{genome}/{genome}_uniref_plants_c50_miniprothints"
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running miniprothints"
-    log:
-        "logs/{genome}.uniref_plants_c50.miniprothints.log"
-    shell:
-        "~/tools/miniprothint/miniprothint.py "
-        "--workdir {params.out} "
-        "{input.gff} "
-        "--ignoreCoverage "
-
-
-# run aln2hints
-rule aln2hints:
-    input:
-        gff = "{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf"
-    output:
-        gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff"
-    params:
-        job_name = "aln2hints",
-        loge = "logs/{genome}.uniref_plants_c50.aln2hints.log.e",
-        logo = "logs/{genome}.uniref_plants_c50.aln2hints.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running aln2hints"
-    log:
-        "logs/{genome}.uniref_plants_c50.aln2hints.log"
-    shell:
-        "~/tools/GALBA/scripts/aln2hints.pl "
-        "--in={input.gff} "
-        "--out={output.gff} "
-        "--prg=miniprot"
-
-rule aln2hints_hc:
-    input:
-        gff = "{genome}/{genome}_uniref_plants_c50_miniprothints/hc.gff"
-    output:
-        gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff"
-    params:
-        job_name = "aln2hints",
-        loge = "logs/{genome}.uniref_plants_c50.aln2hints.log.e",
-        logo = "logs/{genome}.uniref_plants_c50.aln2hints.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running aln2hints"
-    log:
-        "logs/{genome}.uniref_plants_c50.aln2hints.log"
-    run:
-        d = defaultdict(list)
-        grp = 1
-        with open(input.gff, "r") as fdh:
-            lines = csv.reader(fdh,delimiter="\t")
-            header = next(lines)
-            if header != None:
-                for line in lines:
-                    line[8] = line[8].replace(" ", "")
-                    tags = line[8].split(";")
-                    tags = {x.split('=')[0] : x.split('=')[1] for x in tags if '=' in x}
-        #                     print(tags,tags.keys())
-        #                     print(tags['prots'])
-                    d[tags['prots']].append(line)
-#             print()
-#             print(len(d))
-            with open(output.gff,"w") as fout:
-                for i in d:
-                    for n in d[i]:
-                        n[2] = re.sub('_codon','',n[2])
-#                         print(i,n[0:8],grp)
-                        print(*n[0:8],"grp=c"+str(grp)+";src=C;pri=4;",sep='\t',file=fout)
-#                     print(i,*d[i],"grp="+str(grp)+";src=C;pri=4;")
-                    grp += 1
-#                     for n in d[i]:
-#                         print(n)
-#                     print(*d[i],sep='\t')
-#                         print(,sep='\t')
-# 
-
-
-                
-# run aln2hints
-rule join_prothints:
-    input:
-        gff = expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
-        gff_hc = expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
-    output:
-        gff = "{genome}/miniprot.hints.gff"
-    params:
-        job_name = "join_prothints",
-        loge = "logs/{genome}.join_prothints.log.e",
-        logo = "logs/{genome}.join_prothints.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running join_prothints"
-    log:
-        "logs/{genome}.join_prothints.log"
-    shell:
-        "cat {input.gff} {input.gff_hc} "
-        "| sort -n -k 4,4 | sort -s -n -k 5,5 | sort -s -k 3,3 | sort -s -k 1,1 | "
-        "~/tools/Augustus/scripts/join_mult_hints.pl "
-        "> {output.gff}"
-                
-
-### RNASeq hints
-
-rule sortBambyreads:
-    input:
-        bam = "{genome}/allsamples.bam",
-    output:
-        bam = "{genome}/allsamples.s.bam"
-    params:
-        job_name = "sortBambyreads",
-        loge = "logs/{genome}.sortBambyreads.log.e",
-        logo = "logs/{genome}.sortBambyreads.log.o",
-    threads: 4
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 4,
-        threads = 4,
-        time = 480,
-    message:
-        "Sorting BAM by reads"
-    log:
-        "logs/{genome}.sortBambyreads.log"
-    shell:
-        "samtools "
-        "sort "
-        "-@ {resources.threads} "
-        "-n "
-        "-m 2G "
-        "-o {output.bam} "
-        "{input.bam} "
-
-
-
-
-# run aln2hints
-rule filterbam:
-    input:
-        bam = "{genome}/allsamples.s.bam",
-    output:
-        bam = "{genome}/allsamples.flt.bam"
-    params:
-        job_name = "filterBAM",
-        loge = "logs/{genome}.filterBAM.log.e",
-        logo = "logs/{genome}.filterBAM.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running filterBAM"
-    log:
-        "logs/{genome}.filterBAM.log"
-    shell:
-        "filterBam "
-        "--uniq "
-        "--paired "
-        "--pairwiseAlignments "
-        "--in "
-        "{input.bam} "
-        "--out "
-        "{output.bam} "
-
-
-rule sort_flt_BAM:
-    input:
-        bam = "{genome}/allsamples.flt.bam",
-    output:
-        bam = "{genome}/allsamples.flt.s.bam"
-    params:
-        job_name = "sort_flt_bam",
-        loge = "logs/{genome}.sort_flt_bam.log.e",
-        logo = "logs/{genome}.sort_flt_bam.log.o",
-    threads: 4
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 4,
-        threads = 4,
-        time = 480,
-    message:
-        "Sorting BAM"
-    log:
-        "logs/{genome}.sort_flt_bam.log"
-    shell:
-        "samtools "
-        "sort "
-        "-@ {resources.threads} "
-        "-m 2G "
-        "-o {output.bam} "
-        "{input.bam} "
-
-
-
-
-
-# run aln2hints
-rule bam2hints:
-    input:
-        bam = "{genome}/allsamples.flt.s.bam",
-    output:
-        gff = "{genome}/intron_hints.gff"
-    params:
-        job_name = "bam2hints",
-        loge = "logs/{genome}.bam2hints.log.e",
-        logo = "logs/{genome}.bam2hints.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running bam2hints"
-    log:
-        "logs/{genome}.bam2hints.log"
-    shell:
-        "bam2hints "
-        "--intronsonly "
-        "--in={input.bam} "
-        "--out={output.gff} "
-
-
-# filterIntronsFindStrand.pl
-rule filterIntronsFindStrand:
-    input:
-        gff = "{genome}/intron_hints.gff",
-        fasta = "{genome}/{genome}.fa"
-    output:
-        flt = "{genome}/intron_hints.flt.gff"
-    params:
-        job_name = "filterIntronsFindStrand",
-        loge = "logs/{genome}.filterIntronsFindStrand.log.e",
-        logo = "logs/{genome}.filterIntronsFindStrand.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running filterIntronsFindStrand"
-    log:
-        "logs/{genome}.filterIntronsFindStrand.log"
-    shell:
-        "~/tools/GALBA/scripts/filterIntronsFindStrand.pl "
-        "{input.fasta} "
-        "{input.gff} "
-        "--score 1 "
-        "> {output.flt}"
-
-
-
-# run bam2wig
-rule bam2wig:
-    input:
-        bam = "{genome}/allsamples.flt.s.bam",
-    output:
-        wig = "{genome}/allsamples.flt.s.wig"
-    params:
-        job_name = "bam2wig",
-        loge = "logs/{genome}.bam2wig.log.e",
-        logo = "logs/{genome}.bam2wig.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running bam2wig"
-    log:
-        "logs/{genome}.bam2wig.log"
-    shell:
-        "bam2wig "
-        "{input.bam} "
-        "> {output.wig} "
-
-
-# run wig2hints
-rule wig2hints:
-    input:
-        wig = "{genome}/allsamples.flt.s.wig"
-    output:
-        ephints = "{genome}/ep_hints.gff"
-    params:
-        job_name = "bam2wig",
-        loge = "logs/{genome}.wig2hints.log.e",
-        logo = "logs/{genome}.wig2hints.log.o",
-    threads: 1
-    resources:
-        MB = 16000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Running wig2hints"
-    log:
-        "logs/{genome}.wig2hints.log"
-    shell:
-        "~/tools/Augustus/scripts/wig2hints.pl "
-        "--margin=10 "
-        "--minthresh=2 "
-        "--minscore=4 "
-        "--prune=0.1 "
-        "--src=W "
-        "--type=ep "
-        "--radius=4.5 "
-        "--pri=4 "
-        "--strand=\".\" "
-        "< {input.wig} "
-        ">  {output.ephints}"
-
-
-
-# make hints from EDTA TEs
-rule EDTA2hints:
-    input:
-        TE = lambda wildcards: config['EDTA'][wildcards.genome],
-    output:
-        hints = "{genome}/hints.EDTA.gff"
-    params:
-        job_name = "TE2hints",
-        loge = "logs/{genome}.EDTA2hints.log.e",
-        logo = "logs/{genome}.EDTA2hints.log.e",
+        job_name = "split_genome",
+        jobs_dir = "{genotype}/abinitio",
+        chunksize = 500000,
+        overlap = 50000,
+        loge = "logs/{genotype}.abinitio_jobs.log.e",
+        logo = "logs/{genotype}.abinitio_jobs.log.o",
     threads: 1
     resources:
         MB = 4000,
@@ -535,16 +95,210 @@ rule EDTA2hints:
         threads = 1,
         time = 480,
     message:
-        "Converting {input.TE}"
+        "Creating job list for augustus"
     log:
-        "logs/{genome}.EDTA2hints.log"
-        
+        "logs/{genotype}.abinitio_jobs.log"
     run:
-        with open(output.hints,"w") as fout:
-            with open(input.TE,"r") as fdh:
-                reader = csv.reader(fdh, delimiter="\t")
-                for line in reader:
-                    if len(line) == 9:
-                        print(line[0],"RepeatMasker\tnonexonpart",line[3],line[4],"0\t.\t.\tsrc=RM",sep="\t", file = fout)
+        shell("mkdir -p {wildcards.genotype}/abinitio")
+        shell("createAugustusJoblist.pl "
+        "--sequences {input.lengths} "
+        "--outputdir {params.jobs_dir} "
+        "--command \"augustus \" "
+        "--joblist {output.joblist} "
+        "--chunksize={params.chunksize} "
+        "--overlap={params.overlap} ")
 
+
+# run augustus on genome partitions
+rule run_augustus:
+    input:
+        fasta = '{genotype}/genome_chunks/{chrom}.fa',
+        hints = "{genotype}/hints.all_combined.gff",
+        # joblist = 'augustus_jobs.lst',
+    output:
+        outfile = '{genotype}/abinitio/{x}.{y}.{chrom}.fa.{start}..{end}.gff',
+    params:
+        job_name = "augustusing",
+        species = lambda wildcards: config['SPECIES'][wildcards.genotype],
+        threads = 1,
+        extrinsic = "/home/pgsb/thomas.lux/pananno/extrinsic.cfg",
+        loge = "logs/{genotype}.augustus.{x}.{y}.{chrom}.{start}.{end}.log.e",
+        logo = "logs/{genotype}.augustus.{x}.{y}.{chrom}.{start}.{end}.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Running Augustus gene prediction"
+    log:
+        "logs/{genotype}.augustus.{x}.{y}.{chrom}.{start}.{end}.log",
+    shell:
+        "augustus "
+        "--species={params.species} "
+        "--hintsfile={input.hints} "
+        "--extrinsicCfgFile={params.extrinsic} "
+#         "--UTR=on "
+#         "--print_utr=on "
+#         "--gff3=on "
+        "--alternatives-from-evidence=true "
+        "--allow_hinted_splicesites=atac "
+        '--predictionStart={wildcards.start} '
+        '--predictionEnd={wildcards.end} '
+        '{input.fasta} '
+        '--outfile={wildcards.genotype}/abinitio/{wildcards.x}.{wildcards.y}.{wildcards.chrom}.fa.{wildcards.start}..{wildcards.end}.gff '
+        '--errfile={wildcards.genotype}/abinitio/{wildcards.x}.{wildcards.y}.{wildcards.chrom}.fa.{wildcards.start}..{wildcards.end}.err'
+
+
+# run augustus on contigs
+rule run_augustus_contigs:
+    input:
+        fasta = "{genotype}/genome_chunks/contigs.fa",
+        hints = "{genotype}/hints.all_combined.gff",
+        # joblist = 'augustus_jobs.lst',
+    output:
+        outfile = '{genotype}/augustus.contigs.gff',
+    params:
+        job_name = "augustusing",
+        species = lambda wildcards: config['SPECIES'][wildcards.genotype],
+        threads = 1,
+        extrinsic = "/home/pgsb/thomas.lux/pananno/extrinsic.cfg",
+        loge = "logs/{genotype}.augustus.contigs.log.e",
+        logo = "logs/{genotype}.augustus.contigs.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 4320,
+    message:
+        "Running Augustus gene prediction on contigs"
+    log:
+        "logs/{genotype}.augustus.contigs.log",
+    shell:
+        "augustus "
+        "--species={params.species} "
+        "--hintsfile={input.hints} "
+        "--extrinsicCfgFile={params.extrinsic} "
+#         "--UTR=on "
+#         "--print_utr=on "
+#         "--gff3=on "
+        "--alternatives-from-evidence=true "
+        "--allow_hinted_splicesites=atac "
+        '{input.fasta} '
+        '--outfile={wildcards.genotype}/augustus.contigs.gff '
+        '--errfile={wildcards.genotype}/augustus.contigs.err'
+
+
+# combine augustus runs
+rule combine_augustus:
+    input:
+        gffs  = aggregate_augustus,
+        contigs = '{genotype}/augustus.contigs.gff',
+    output:
+        gff = "{genotype}/augustus.hints.all_combined.gff",
+        gff3 = "{genotype}/augustus.hints.all_combined.gff3"
+    params:
+        job_name = "combining",
+        threads = 1,
+        loge = "logs/{genotype}.augustus_combine.log.e",
+        logo = "logs/{genotype}.augustus_combine.log.o",
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Combining augustus outputs"
+    log:
+        "logs/{genotype}.augustus_combine.log",
+    run:
+        shell("ls -1v {wildcards.genotype}/abinitio/*.gff > {wildcards.genotype}/abinitio_pred.lst")
+        shell("cat $(cat {wildcards.genotype}/abinitio_pred.lst) {input.contigs} > {wildcards.genotype}/augustus.tmp.gff")
+        shell("join_aug_pred.pl "
+        "< {wildcards.genotype}/augustus.tmp.gff "
+        " > {output.gff}")
+        shell("gtf2gff.pl "
+        "< {output.gff} "
+        "--gff3 "
+        "--printExon "
+        "--printUTR "
+        "--out={output.gff3}")
+
+# extract augustus supported
+rule extract_supported:
+    input:
+        gff = "{genotype}/augustus.hints.all_combined.gff",
+        gff3 = "{genotype}/augustus.hints.all_combined.gff3"
+    output:
+        gff3 = "{genotype}/augustus.hints.all_combined.supported.gff3"
+    params:
+        job_name = "combining",
+        threads = 1,
+        loge = "logs/{genotype}.augustus_supported.log.e",
+        logo = "logs/{genotype}.augustus_supported.log.o",
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Combining augustus outputs"
+    log:
+        "logs/{genotype}.augustus_supported.log",
+    run:
+        feature_list = []
+        gff = input.gff
+        gff3 = input.gff3
+        print(gff3)    
+        db_fn = os.path.join(gff3+".db")
+        print(db_fn)
+#         fout_name =  os.path.join(os.path.splitext(gff3)[0]+".supported.gff3")
+        fout_name = output.gff3
+        print(fout_name)
+     
+        try:
+            db = gffutils.create_db(gff3, db_fn,keep_order=True,merge_strategy="create_unique",disable_infer_genes=True,disable_infer_transcripts=True)
+        except:
+            db  = gffutils.FeatureDB(db_fn)
+
+        with open(input.gff, 'r') as input:
+            for line in input:
+                if line.startswith("# start gene"):
+                    g = line.split(" ")[3].strip()
+                if line.startswith("# % of transcript"):
+                    support = float(line.split(": ")[1])
+                    if support > 0:
+                        feature_list.append(g)
+                    
+        with open(fout_name,'w') as fout:
+            print("##gff-version 3",file=fout)
+            for gene in db.features_of_type("gene"):
+                if gene.id in feature_list:
+                    print(gene,file=fout)
+                    for isoform in db.children(gene, featuretype='mRNA'):
+                        print(isoform,file=fout)
+                        for exon in db.children(isoform, featuretype="exon",order_by='start'):
+                            print(exon,file=fout)
+                        for cds in db.children(isoform, featuretype="CDS",order_by='start'):
+                            print(cds,file=fout)
+                        for UTR5 in db.children(isoform, featuretype="five_prime_utr", order_by='start'):
+                            print(UTR5,file=fout)
+                        for UTR3 in db.children(isoform, featuretype="three_prime_utr",order_by='start'):
+                            print(UTR3,file=fout)
 
