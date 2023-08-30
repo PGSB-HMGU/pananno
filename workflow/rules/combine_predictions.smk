@@ -209,7 +209,7 @@ rule write_weights:
             print("ABINITIO_PREDICTION\AUGSUPP\t"+str(params.augsupp_weight),file = fout) # line for augustus supported
             print("PROTEIN\tminiprot\t"+str(params.prot_weight),file = fout) # line for prots
             print("TRANSCRIPT\tMikado_loci\t"+str(params.trscrpt_weight),file = fout) # line for mikado
-            
+                
         
 rule runEVM:
     input:
