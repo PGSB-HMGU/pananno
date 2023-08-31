@@ -2,12 +2,15 @@
 # Version: master
 
 
+import Bio.SeqIO
 from Bio import SeqIO
-import os,re,glob,csv,gffutils
-from collections import defaultdict
+from Bio.SeqRecord import SeqRecord
+import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
 
+BLASTFASTA = config['REFPROT']['sprot_plants']
+RUN = 'run3'
 
 def aggregate_augustus(wildcards):
     checkpoint_output = checkpoints.abinitio_joblist.get(**wildcards).output[0]
@@ -31,7 +34,21 @@ rule all:
         expand("{genotype}/evm.stringtie_transcripts.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio_gene_predictions.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.weights.txt", genotype = config['GENOME']),
-        expand("{genotype}/{genotype}.run1.EVM.gff3", genotype = config['GENOME']),
+        expand("{genotype}/{genotype}."+RUN+".EVM.gff3", genotype = config['GENOME']),
+
+        expand("{genotype}/refine_prediction/{genotype}.mikado.tbl", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/{genotype}.mikado.config.yaml", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/mikado_prepared.gtf", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/mikado_prepared.fasta", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/mikado_transcripts.orfs.gff", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['GENOME']),
+        expand("{genotype}/refine_prediction/mikado.db", genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction.monoloci.gff3",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction.loci.gff3",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction.loci.cds.fa",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction.loci.aa.fa",genotype =  config['GENOME']),
+# 
+
 
 
 rule convert_supported2EVM:
@@ -192,7 +209,7 @@ rule write_weights:
         augustus_weight = 1,
         augsupp_weight = 10,
         prot_weight = 4,
-        stringtie_weight = 4,
+        stringtie_weight = 8,
         other_weight = 10,
         loge = "logs/{genotype}.write_weights.log.e",
         logo = "logs/{genotype}.write_weights.log.o",
@@ -227,12 +244,12 @@ rule runEVM:
         repeats = lambda wildcards: config['EDTA'][wildcards.genotype],
         genome = "{genotype}/{genotype}.fa"
     output:
-        gff = "{genotype}/{genotype}.run1.EVM.gff3",
+        gff = "{genotype}/{genotype}."+RUN+".EVM.gff3",
     params:
         job_name = "wyoming",
         segmentSize = 900000,
         overlapSize = 50000,
-        sample_id = "{genotype}.run1",
+        sample_id = "{genotype}."+RUN,
         genome = "{genotype}.fa",
         w = "evm.weights.txt",
         gp = "evm.abinitio_gene_predictions.gff",
@@ -270,3 +287,329 @@ rule runEVM:
         "--segmentSize {params.segmentSize} "
         "--overlapSize {params.overlapSize} ")
         os.chdir('../')
+
+# refine
+rule write_tbl:
+    input:
+        augsup = "{genotype}/augustus.hints.all_combined.supported.gff3",
+        evm = "{genotype}/{genotype}."+RUN+".EVM.gff3",
+        mik = "{genotype}/mikado_transcripts.loci.gff3",
+    output:
+        tbl = "{genotype}/refine_prediction/{genotype}.mikado.tbl",
+    params:
+        job_name = "write_table",
+        gtf = "{genotype}/stringtie.merged.gtf",
+        logo = "logs/{genotype}.refine_prediction_mik.write_tbl.log.o",
+        loge = "logs/{genotype}.refine_prediction_mik.write_tbl.log.e",
+    threads: 1
+    resources:
+        MB = 2000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 60        
+    message:
+        "writing input table off"
+    log:
+        "logs/{genotype}.refine_prediction_mik.write_tbl.log"
+    run:
+        with open(output.tbl, "w") as fout:
+                print(input.augsup,"augsupp","True","5","True","True","False","False",sep='\t',file=fout)
+                print(input.evm,"evm","True","5","True","True","False","False",sep='\t',file=fout)
+                print(input.mik,"mik","True","5","False","True","False","False",sep='\t',file=fout)
+
+
+rule configure:
+    input:
+        lst = "{genotype}/refine_prediction/{genotype}.mikado.tbl",
+        genome = "{genotype}/{genotype}.fa",
+        junc = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
+    output:
+        yaml = "{genotype}/refine_prediction/{genotype}.mikado.config.yaml"
+    params:
+        job_name = "configure",
+        mode = "permissive",
+        score = "plant.yaml",
+        bt = BLASTFASTA,
+        loge = "logs/{genotype}.refine_prediction_mik.config.log.e",
+        logo = "logs/{genotype}.refine_prediction_mik.config.log.o",
+        outdir = "{genotype}/refine_prediction",
+        threads = 1
+    threads: 1
+    resources:
+        MB = 2000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 60        
+    message:
+        "Configuring mikado "
+    log:
+        "logs/{genotype}.refine_prediction_mik.config.log"
+    shell:
+        "mikado "
+        "configure "
+        "--list {input.lst} "
+        "--reference {input.genome} "
+        "--mode {params.mode} "
+        "--scoring {params.score} "
+        "--copy-scoring {params.score} "
+        "-bt {params.bt} "
+        "--junctions {input.junc} "
+        "-od {params.outdir} "
+        "{output.yaml}"
+
+
+
+rule prepare:
+    input:
+        yaml = "{genotype}/refine_prediction/{genotype}.mikado.config.yaml",
+    output:
+        gtf = "{genotype}/refine_prediction/mikado_prepared.gtf",
+        fasta = "{genotype}/refine_prediction/mikado_prepared.fasta",
+#         log = "{genotype}/prepare.log"
+    params:
+        job_name = "prepare",
+        loge = "logs/mikado.refine_prediction_mik.prepare.log.e",
+        logo = "logs/mikado.refine_prediction_mik.prepare.log.o",
+        threads = 8
+    threads: 8
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 8,
+        threads = 8,
+        time = 480        
+    message:
+        "Preparing mikado "
+    log:
+        "logs/{genotype}.mikado.refine_prediction_mik.prepare.log"
+    shell:
+        "mikado "
+        "prepare "
+        "-p {resources.threads} "
+        "--out {output.gtf} "
+        "--out_fasta {output.fasta} "
+        "--json-conf {input.yaml}"
+
+rule prodigal:
+    input:
+        fasta = "{genotype}/refine_prediction/mikado_prepared.fasta",
+    output:
+        orfs = "{genotype}/refine_prediction/mikado_transcripts.orfs.gff",
+    params:
+        job_name = "prodigal",
+        threads = 1,
+        logo = "logs/{genotype}.refine_prediction.prodigal.log.o",
+        loge = "logs/{genotype}.refine_prediction.prodigal.log.e",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480        
+    message:
+        "identifing ORFs"
+    log:
+        "logs/{genotype}.refine_prediction.prodigal.log"
+    shell:
+        "prodigal "
+        "-i {input.fasta} "
+        "-g 1 "
+        "-o {output.orfs} "
+        "-f gff "
+
+
+rule diamond:
+    input:
+        fasta = "{genotype}/refine_prediction/mikado_prepared.fasta"
+    output:
+        blx = "{genotype}/refine_prediction/blast_sensitive.mikado_transcripts.tsv.gz"
+    params:
+        job_name = "blofelding",
+        DB = BLASTFASTA,
+        threads = 16,
+        logo = "logs/{genotype}.refine_prediction.blofelding.log.o",
+        loge = "logs/{genotype}.refine_prediction.blofelding.log.e",
+    threads: 16
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 16,
+        threads = 16,
+        time = 480        
+    message:
+        "blofelding"
+    log:
+        "logs/{genotype}.refine_prediction.blofelding.log"
+    shell:
+        "diamond "
+        "blastx "
+        "--threads {resources.threads} "
+        "--query {input.fasta} "
+        "--outfmt 6 qseqid sseqid pident length mismatch gapopen qstart qend sstart send evalue bitscore ppos btop "
+        "--max-target-seqs 10 "
+        "--matrix blosum62 "
+        "--evalue 1.0e-03 "
+        "--db {params.DB}.dmnd "
+        "--salltitles "
+        "--sensitive "
+        "--compress 1 "
+        "--out {output.blx} "
+
+
+rule serialise:
+    input:
+         blx = "{genotype}/refine_prediction/blast_sensitive.mikado_transcripts.tsv.gz",
+         orfs = "{genotype}/refine_prediction/mikado_transcripts.orfs.gff",
+         yaml = "{genotype}/refine_prediction/{genotype}.mikado.config.yaml",
+         fasta = "{genotype}/refine_prediction/mikado_prepared.fasta",
+         gtf = "{genotype}/refine_prediction/mikado_prepared.gtf",
+         junc = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
+    output:
+        db = "{genotype}/refine_prediction/mikado.db",
+    params:
+        job_name = "serialise",
+        loge = "logs/mikado.refine_prediction_mik.serialise.log.e",
+        logo = "logs/mikado.refine_prediction_mik.serialise.log.o",
+        threads = 4,
+        blastdb = BLASTFASTA,
+    threads: 4
+    resources:
+        MB = 64000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 4,
+        threads = 4,
+        time = 480        
+    message:
+        "mikado serialise"
+    log:
+        "logs/{genotype}.mikado.refine_prediction_mik.serialise.log"
+    shell:
+        "mikado "
+        "serialise "
+        "-p {params.threads} "
+        " --json-conf {input.yaml} "
+        "--tsv {input.blx} "
+        "--orfs {input.orfs} "
+        "--transcripts {input.fasta} "
+        "--blast_targets {params.blastdb} "
+        "--junctions {input.junc} "
+        "{wildcards.genotype}/transcripts/mikado.db "
+
+rule pick:
+    input:
+         yaml = "{genotype}/refine_prediction/{genotype}.mikado.config.yaml",
+         db = "{genotype}/refine_prediction/mikado.db",
+    output:
+        loci = "{genotype}/{genotype}.mikado_refined_prediction.loci.gff3",
+        mono = "{genotype}/{genotype}.mikado_refined_prediction.monoloci.gff3",
+    params:
+        job_name = "picking",
+        loge = "logs/mikado.refine_prediction_mik.pick.log.e",
+        logo = "logs/mikado.refine_prediction_mik.pick.log.o",
+        threads = 4,
+        mono = "{genotype}.mikado_refined_prediction.monoloci.gff3",
+        loci = "{genotype}.mikado_refined_prediction.loci.gff3",
+        outdir = "{genotype}",
+    threads: 4
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 4,
+        threads = 4,
+        time = 480        
+    message:
+        "mikado picking "
+    log:
+        "logs/{genotype}.mikado.refined_prediction_mik.pick.log"
+    shell:
+        "mikado "
+        "pick "
+        "-p {params.threads} "
+        " --json-conf {input.yaml} "
+        "-db {input.db} "
+        "--monoloci-out {params.mono} "
+        "--loci-out {params.loci} "
+        "-od {params.outdir} "
+        
+
+rule write_cds:
+    input:
+         loci = "{genotype}/{genotype}.mikado_refined_prediction.loci.gff3",
+         genome = "{genotype}/{genotype}.fa",
+    output:
+        cds = "{genotype}/{genotype}.mikado_refined_prediction.loci.cds.fa",
+    params:
+        job_name = "write_cds",
+        loge = "logs/mikado.refined_prediction_mik.write_cds.log.e",
+        logo = "logs/mikado.refined_prediction_mik.write_cds.log.o",
+        threads = 1,
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480        
+    message:
+        "writing cds "
+    log:
+        "logs/{genotype}.mikado.refined_prediction_mik.write_cds.log"
+    shell:
+        "gffread "
+        "-g {input.genome} "
+        "{input.loci} "
+        "-x {output.cds} "
+
+
+rule write_proteins:
+    input:
+        cds = "{genotype}/{genotype}.mikado_refined_prediction.loci.cds.fa",
+    output:
+        prot = "{genotype}/{genotype}.mikado_refined_prediction.loci.aa.fa",
+    params:
+        job_name = "write_cds",
+        loge = "logs/mikado.refined_prediction_mik.write_prot.log.e",
+        logo = "logs/mikado.refined_prediction_mik.write_prot.log.o",
+        threads = 1,
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480        
+    message:
+        "writing protein"
+    log:
+        "logs/{genotype}.mikado.refined_prediction_mik.write_aa.log"
+    run:
+        with open(output.prot, "w") as outfile:
+            for record in SeqIO.parse(input.cds, "fasta"):
+                if len(str(record.seq)) % 3 == 0:
+                    tmprecord = SeqRecord(record.seq.translate(), id=record.id, description="")
+                    SeqIO.write(tmprecord, outfile, "fasta")
+
+
+
+
