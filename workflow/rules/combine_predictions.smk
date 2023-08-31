@@ -27,11 +27,11 @@ rule all:
     input:
         expand("{genotype}/evm.abinitio.supported.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio.gff", genotype = config['GENOME']),
+        expand("{genotype}/evm.uniref_plants_c50.miniprot_aln.gff", genotype = config['GENOME']),
+        expand("{genotype}/evm.stringtie_transcripts.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio_gene_predictions.gff", genotype = config['GENOME']),
-        expand("{genotype}/evm.sprot_plants.miniprot.gff", genotype = config['GENOME']),
-        expand("{genotype}/evm.out.gff3", genotype = config['GENOME']),
-#         expand("{genotype}/augustus.hints.all_combined.gff3", genotype = config['GENOME']),
-#         expand("{genotype}/augustus.hints.all_combined.supported.gff3", genotype = config['GENOME']),
+        expand("{genotype}/evm.weights.txt", genotype = config['GENOME']),
+        expand("{genotype}/{genotype}.run1.EVM.gff3", genotype = config['GENOME']),
 
 
 rule convert_supported2EVM:
@@ -89,16 +89,17 @@ rule convert_augustus2EVM:
         "{input.gff} "
         "> {output.gff}"
 
-rule combine_augustus2EVM:
+rule combine_augustus_mikado2EVM:
     input:
         gff1 = "{genotype}/evm.abinitio.gff",
         gff2 = "{genotype}/evm.abinitio.supported.gff",
+        gff3 = "{genotype}/mikado_transcripts.loci.gff3"
     output:
         gff = "{genotype}/evm.abinitio_gene_predictions.gff",
     params:
         job_name = "converting",
-        loge = "logs/{genotype}.combine_augustus2EVM.log.e",
-        logo = "logs/{genotype}.combine_augustus2EVM.log.o",
+        loge = "logs/{genotype}.combine_augustus_mikado2EVM.log.e",
+        logo = "logs/{genotype}.combine_augustus_mikado2EVM.log.o",
     threads: 1
     resources:
         MB = 4000,
@@ -111,19 +112,20 @@ rule combine_augustus2EVM:
     message:
         "Combining augustus to EVM"
     log:
-        "logs/{genotype}.combine_augustus2EVM.log"
+        "logs/{genotype}.combine_augustus_mikado2EVM.log"
     shell:
         "cat "
         "{input.gff1} "
         "{input.gff2} "
+        "{input.gff3} "
         "> {output.gff}"
-
+# 
 # protein
-rule convert_miniport2EVM:
+rule convert_miniport2EVM_ALN:
     input:
-        gff = "{genotype}/{genotype}.sprot_plants.miniprot.gff ",
+        gff = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
     output:
-        gff = "{genotype}/evm.sprot_plants.miniprot.gff",
+        gff = "{genotype}/evm.uniref_plants_c50.miniprot_aln.gff",
     params:
         job_name = "converting",
         loge = "logs/{genotype}.convert_miniprot2EVM.log.e",
@@ -142,18 +144,20 @@ rule convert_miniport2EVM:
     log:
         "logs/{genotype}.convert_miniprot2EVM.log"
     shell:
-        "~/tools/EVidenceModeler-v2.1.0/EvmUtils/misc/miniprot_GFF_2_EVM_GFF3.py "
+        "python "
+        "~/tools/EVidenceModeler-v2.1.0/EvmUtils/misc/miniprot_GFF_2_EVM_alignment_GFF3.py "
         "{input.gff} "
         "> {output.gff} "
-
+# 
 # transcripts
-rule convert_tscrpt2EVM:
+rule convert_stringtie2EVM:
     input:
-        gff = "{genotype}/mikado_transcripts.loci.gff3",
+        gff = "{genotype}/stringtie.merged.junc_flt.gtf",
     output:
-        gff = "{genotype}/evm.transcripts.gff",
+        gff = "{genotype}/evm.stringtie_transcripts.gff",
     params:
         job_name = "converting",
+        evidence = "stringtie",
         loge = "logs/{genotype}.convert_transcripts2EVM.log.e",
         logo = "logs/{genotype}.convert_transcripts2EVM.log.o",
     threads: 1
@@ -170,16 +174,17 @@ rule convert_tscrpt2EVM:
     log:
         "logs/{genotype}.convert_transcripts2EVM.log"
     shell:
-        "cat "
+        "~/tools/EVidenceModeler-v2.1.0/EvmUtils/misc/align_GTF_to_align_GFF3.pl "
         "{input.gff} "
+        "{params.evidence} "
         "> {output.gff} "
 
-
+# 
 rule write_weights:
     input:
         abinitio = "{genotype}/evm.abinitio_gene_predictions.gff",
-        prot = "{genotype}/evm.sprot_plants.miniprot.gff",
-        tscrpt = "{genotype}/evm.transcripts.gff",
+        prot = "{genotype}/evm.uniref_plants_c50.miniprot_aln.gff",
+        stringtie = "{genotype}/evm.stringtie_transcripts.gff",
     output:
         w = "{genotype}/evm.weights.txt",
     params:
@@ -187,7 +192,8 @@ rule write_weights:
         augustus_weight = 1,
         augsupp_weight = 10,
         prot_weight = 4,
-        tscrpt_weight = 10,
+        stringtie_weight = 4,
+        other_weight = 10,
         loge = "logs/{genotype}.write_weights.log.e",
         logo = "logs/{genotype}.write_weights.log.o",
     threads: 1
@@ -204,52 +210,63 @@ rule write_weights:
     log:
         "logs/{genotype}.write_weights.log"
     run:
-        with open(output.txt, "w") as fout:
-            print("ABINITIO_PREDICTION\Augustus\t"+str(params.augustus_weight),file = fout) # line for augustus
-            print("ABINITIO_PREDICTION\AUGSUPP\t"+str(params.augsupp_weight),file = fout) # line for augustus supported
-            print("PROTEIN\tminiprot\t"+str(params.prot_weight),file = fout) # line for prots
-            print("TRANSCRIPT\tMikado_loci\t"+str(params.trscrpt_weight),file = fout) # line for mikado
-                
-        
+        with open(output.w, "w") as fout:
+            print("ABINITIO_PREDICTION\tAugustus\t"+str(params.augustus_weight),file = fout) # line for augustus
+            print("ABINITIO_PREDICTION\tAUGSUPP\t"+str(params.augsupp_weight),file = fout) # line for augustus supported
+            print("PROTEIN\tminiprot_protAln\t"+str(params.prot_weight),file = fout) # line for prots
+            print("TRANSCRIPT\tstringtie\t"+str(params.stringtie_weight),file = fout) # line for stringtie
+            print("OTHER_PREDICTION\tMikado_loci\t"+str(params.other_weight),file = fout) # line for mikado
+#                 
+#         
 rule runEVM:
     input:
         gp = "{genotype}/evm.abinitio_gene_predictions.gff",
-        prot = "{genotype}/evm.sprot_plants.miniprot.gff",
-        tscrpt = "{genotype}/mikado_transcripts.loci.gff3",
+        prot = "{genotype}/evm.uniref_plants_c50.miniprot_aln.gff",
+        stringtie = "{genotype}/evm.stringtie_transcripts.gff",
         w = "{genotype}/evm.weights.txt",
         repeats = lambda wildcards: config['EDTA'][wildcards.genotype],
+        genome = "{genotype}/{genotype}.fa"
     output:
-        gff = "{genotype}/evm.out.gff3",
+        gff = "{genotype}/{genotype}.run1.EVM.gff3",
     params:
         job_name = "wyoming",
         segmentSize = 900000,
         overlapSize = 50000,
+        sample_id = "{genotype}.run1",
+        genome = "{genotype}.fa",
+        w = "evm.weights.txt",
+        gp = "evm.abinitio_gene_predictions.gff",
+        prot = "evm.uniref_plants_c50.miniprot_aln.gff",
+        stringtie = "evm.stringtie_transcripts.gff",
         loge = "logs/{genotype}.evm.log.e",
         logo = "logs/{genotype}.evm.log.o",
-    threads: 64
+    threads: 32
     resources:
-        MB = 512000,
+        MB = 256000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
-        load = 64,
-        threads = 64,
-        time = 4320,
+        load = 32,
+        threads = 32,
+        time = 2880,
     message:
         "Running EVM2"
     log:
         "logs/{genotype}.evm.log"
-    shell:
-        "~/tools/EVidenceModeler-v2.1.0/EVidenceModeler "
+    run:
+        os.chdir(wildcards.genotype)
+        print(os.getcwd())
+        shell("~/tools/EVidenceModeler-v2.1.0/EVidenceModeler "
         "--repeats {input.repeats} "
-        "--sample_id {genotype}/evm "
-        "--genome {genotype}/{genotype}.fa "
-        "--weights {input.w} "
-        "--gene_predictions {input.gp} "
-        "--protein_alignments {input.prot} "
-        "--transcript_alignments {input.tscrpt} "
-        "--CPU {threads} "
+        "--sample_id {params.sample_id} "
+        "--genome {params.genome} "
+        "--weights {params.w} "
+        "--gene_predictions {params.gp} "
+        "--protein_alignments {params.prot} "
+        "--transcript_alignments {params.stringtie} "
+        "--CPU {resources.threads} "
         "-S "
         "--report_ELM "
         "--segmentSize {params.segmentSize} "
-        "--overlapSize {params.overlapSize} "
+        "--overlapSize {params.overlapSize} ")
+        os.chdir('../')

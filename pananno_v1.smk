@@ -45,6 +45,10 @@ module abinitio:
         "workflow/rules/abinitio.smk"
     config: config
 
+module combine_predictions:
+    snakefile:
+        "workflow/rules/combine_predictions.smk"
+    config: config
 
 
 use rule * from makeProject as makeProject_*
@@ -54,6 +58,8 @@ use rule * from minimap2 as minimap2_*
 use rule * from transcripts as transcripts_*
 use rule * from hints as hints_*
 use rule * from abinitio as abinitio_*
+use rule * from combine_predictions as combine_predictions_*
+
 
 rule all:
     input:
@@ -64,4 +70,5 @@ rule all:
         rules.transcripts_all.input,
         rules.hints_all.input,
         rules.abinitio_all.input,
+        rules.combine_predictions_all.input,
     default_target: True
