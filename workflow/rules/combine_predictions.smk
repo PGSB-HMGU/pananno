@@ -43,10 +43,10 @@ rule all:
         expand("{genotype}/refine_prediction/mikado_transcripts.orfs.gff", genotype = config['GENOME']),
         expand("{genotype}/refine_prediction/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['GENOME']),
         expand("{genotype}/refine_prediction/mikado.db", genotype =  config['GENOME']),
-        expand("{genotype}/{genotype}.mikado_refined_prediction.monoloci.gff3",genotype =  config['GENOME']),
-        expand("{genotype}/{genotype}.mikado_refined_prediction.loci.gff3",genotype =  config['GENOME']),
-        expand("{genotype}/{genotype}.mikado_refined_prediction.loci.cds.fa",genotype =  config['GENOME']),
-        expand("{genotype}/{genotype}.mikado_refined_prediction.loci.aa.fa",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".monoloci.gff3",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.gff3",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.cds.fa",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.aa.fa",genotype =  config['GENOME']),
 # 
 
 
@@ -294,6 +294,7 @@ rule write_tbl:
         augsup = "{genotype}/augustus.hints.all_combined.supported.gff3",
         evm = "{genotype}/{genotype}."+RUN+".EVM.gff3",
         mik = "{genotype}/mikado_transcripts.loci.gff3",
+        prot = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
     output:
         tbl = "{genotype}/refine_prediction/{genotype}.mikado.tbl",
     params:
@@ -319,7 +320,8 @@ rule write_tbl:
                 print(input.augsup,"augsupp","True","5","True","True","False","False",sep='\t',file=fout)
                 print(input.evm,"evm","True","5","True","True","False","False",sep='\t',file=fout)
                 print(input.mik,"mik","True","5","False","True","False","False",sep='\t',file=fout)
-
+                print(input.prot,"prot","True","5","False","True","False","False",sep='\t',file=fout)
+)
 
 rule configure:
     input:
@@ -515,15 +517,15 @@ rule pick:
          yaml = "{genotype}/refine_prediction/{genotype}.mikado.config.yaml",
          db = "{genotype}/refine_prediction/mikado.db",
     output:
-        loci = "{genotype}/{genotype}.mikado_refined_prediction.loci.gff3",
-        mono = "{genotype}/{genotype}.mikado_refined_prediction.monoloci.gff3",
+        loci = "{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.gff3",
+        mono = "{genotype}/{genotype}.mikado_refined_prediction."+RUN+".monoloci.gff3",
     params:
         job_name = "picking",
         loge = "logs/mikado.refine_prediction_mik.pick.log.e",
         logo = "logs/mikado.refine_prediction_mik.pick.log.o",
         threads = 4,
-        mono = "{genotype}.mikado_refined_prediction.monoloci.gff3",
-        loci = "{genotype}.mikado_refined_prediction.loci.gff3",
+        mono = "{genotype}.mikado_refined_prediction."+RUN+".monoloci.gff3",
+        loci = "{genotype}.mikado_refined_prediction."+RUN+".loci.gff3",
         outdir = "{genotype}",
     threads: 4
     resources:
@@ -551,10 +553,10 @@ rule pick:
 
 rule write_cds:
     input:
-         loci = "{genotype}/{genotype}.mikado_refined_prediction.loci.gff3",
+         loci = "{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.gff3",
          genome = "{genotype}/{genotype}.fa",
     output:
-        cds = "{genotype}/{genotype}.mikado_refined_prediction.loci.cds.fa",
+        cds = "{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.cds.fa",
     params:
         job_name = "write_cds",
         loge = "logs/mikado.refined_prediction_mik.write_cds.log.e",
@@ -582,9 +584,9 @@ rule write_cds:
 
 rule write_proteins:
     input:
-        cds = "{genotype}/{genotype}.mikado_refined_prediction.loci.cds.fa",
+        cds = "{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.cds.fa",
     output:
-        prot = "{genotype}/{genotype}.mikado_refined_prediction.loci.aa.fa",
+        prot = "{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.aa.fa",
     params:
         job_name = "write_cds",
         loge = "logs/mikado.refined_prediction_mik.write_prot.log.e",
