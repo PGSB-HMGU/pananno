@@ -9,8 +9,8 @@ import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
 
-BLASTFASTA = config['REFPROT']['sprot_plants']
-RUN = 'run3'
+BLASTFASTA = config['REFPROT']['uniref_plants_c50']
+RUN = 'run1'
 
 def aggregate_augustus(wildcards):
     checkpoint_output = checkpoints.abinitio_joblist.get(**wildcards).output[0]
@@ -294,7 +294,7 @@ rule write_tbl:
         augsup = "{genotype}/augustus.hints.all_combined.supported.gff3",
         evm = "{genotype}/{genotype}."+RUN+".EVM.gff3",
         mik = "{genotype}/mikado_transcripts.loci.gff3",
-        prot = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
+	prot = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
     output:
         tbl = "{genotype}/refine_prediction/{genotype}.mikado.tbl",
     params:
@@ -320,8 +320,8 @@ rule write_tbl:
                 print(input.augsup,"augsupp","True","5","True","True","False","False",sep='\t',file=fout)
                 print(input.evm,"evm","True","5","True","True","False","False",sep='\t',file=fout)
                 print(input.mik,"mik","True","5","False","True","False","False",sep='\t',file=fout)
-                print(input.prot,"prot","True","5","False","True","False","False",sep='\t',file=fout)
-)
+		print(input.prot,"prot","True","5","False","True","False","False",sep='\t',file=fout)
+
 
 rule configure:
     input:
