@@ -46,7 +46,7 @@ rule split_genome:
         logo = "logs/{genotype}.splitgenome.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        MB = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",

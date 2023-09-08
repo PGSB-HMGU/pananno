@@ -11,13 +11,27 @@ min_version("6.0")
 
 BLASTFASTA = config['REFPROT']['uniref_plants_c50']
 
+def getStringtieAssemblies():
+    file_list = []
+    for i in config['RNASEQ']:
+#         print(i)
+        for x in config['RNASEQ'][i].keys():
+            file_list.append(i+"/stringtie/"+x)
+    return file_list
+
+
+
+
+
 
 WRK_DIR = os.getcwd()
 
 
 rule all:
     input:
-        expand("{genotype}/stringtie.mix.gtf",genotype = config['ISOSEQ']),
+        expand("{genotype}/stringtie.merged.gtf", genotype = config['RNASEQ']),
+        expand("{genotype}/stringtie.merged.junc_flt.gtf", genotype = config['RNASEQ']),
+
         expand("{genotype}/transcripts/{genotype}.mikado.tbl", genotype = config['RNASEQ']),
         expand("{genotype}/transcripts/{genotype}.mikado.config.yaml", genotype = config['RNASEQ']),
         expand("{genotype}/transcripts/mikado_prepared.gtf", genotype = config['RNASEQ']),
@@ -29,21 +43,20 @@ rule all:
         expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['RNASEQ']),
         expand("{genotype}/mikado_transcripts.loci.cds.fa",genotype =  config['RNASEQ']),
         expand("{genotype}/mikado_transcripts.loci.aa.fa",genotype =  config['RNASEQ']),
+# 
 
 
-
-# assembling transcripts
-rule stringtie_mixed:
+# assembling stringtie transcripts
+rule stringtie_star:
     input:
-        bam_sr = "{genotype}/allsamples.bam",
-#         
+        bam = "{genotype}/star/{sample}_Aligned.sortedByCoord.out.bam",
     output:
-        gtf = "{genotype}/stringtie.mix.gtf",
+        gtf = "{genotype}/stringtie/{sample}.stringtie.gtf",
+#         dir = directory("{genotype}/stringtie")
     params:
-        job_name = "stringtie_mixed",
-        bam_lr = "{genotype}/allsamples.lr.bam",
-        loge = "logs/{genotype}.stringtie.mix.log.e",
-        logo = "logs/{genotype}.stringtie.mix.log.o",
+        job_name = "stringtie",
+        loge = "logs/{genotype}.{sample}.stringtie.log.e",
+        logo = "logs/{genotype}.{sample}.stringtie.log.o",
     threads: 8
     resources:
         MB = 32000,
@@ -54,13 +67,72 @@ rule stringtie_mixed:
         threads = 8,
         time = 480
     message:
-        "Assembling transcripts from long-read and short-reads: {wildcards.genotype}"
+        "Assembling transcripts {wildcards.genotype} {wildcards.sample} using stringtie @ {resources.threads} threads and {resources.MB} MB"
     log:
-        "logs/{genotype}.stringtie.mix.log"
+        "logs/{genotype}.{sample}.stringtie.log"
+    shell:
+        "stringtie  "
+        "-m 150 "
+        "-t "
+        "-f 0.3 "
+        "-p {resources.threads} "
+        "{input.bam} "
+        "-o {output.gtf}"
+
+
+def getStringtieMergeFiles():
+    file_list = []
+    for i in config['RNASEQ']:
+#         print(i)
+        if i not in config['ISOSEQ']:
+            for x in config['RNASEQ'][i].keys():
+                file_list.append(i+"/stringtie/"+x+".stringtie.gtf")
+        else:
+            file_list.append(i+"/allsamples.lr.bam")
+#     print(file_list)
+    return file_list
+
+
+# merge stringtie assemblies
+rule merge_stringtie:
+    input:
+        f1 = expand("{sample}",sample = getStringtieMergeFiles()),
+        bam_sr = "{genotype}/allsamples.bam",
+        junc = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
+    output:
+        gtf = "{genotype}/stringtie.merged.gtf"
+    params:
+        job_name = "stringtie_merge",
+        loge = "logs/{genotype}.stringtie_merge.log.e",
+        logo = "logs/{genotype}.stringtie_merge.log.o",
+        gtf = "{genotype}/stringtie",
+        bam_lr = "{genotype}/allsamples.lr.bam"
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480
+    message:
+        "merging stringtie assemblies from {wildcards.genotype}"
+    log:
+        "logs/{genotype}.stringtie_merge.log"
     run:
+#         print(input.f1)
 #         print(wildcards.genotype)
 #         print(config['ISOSEQ'].keys())
-        if wildcards.genotype in config['ISOSEQ'].keys():
+#         if {wildcards.genotype} not in config['ISOSEQ'].keys():
+        files = glob.glob(params.gtf+"/*.gtf")
+#         print(files)
+        if wildcards.genotype not in config['ISOSEQ'].keys():
+            shell("stringtie  "
+            "--merge "
+            "-o {output.gtf} "
+            "{files} ")
+        else:
             shell("stringtie  "
             "--mix "
             "-m 150 "
@@ -70,15 +142,44 @@ rule stringtie_mixed:
             "{input.bam_sr} "
             "{params.bam_lr} "
             "-o {output.gtf}")
-        else:
-            shell("cp "
-            "{wildcards.genotype}/stringtie.merged.gtf "
-            "{output.gtf}")
-
+#   
+  
+# run filter stringtie assemblies with portcullis splice junctions
+rule portcullis_filter_stringtie:
+    input:
+        gtf = "{genotype}/stringtie.merged.gtf",
+        bed = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
+    output:
+        gtf = "{genotype}/stringtie.merged.junc_flt.gtf"
+    params:
+        job_name = "portcullis_flt",
+        loge = "logs/{genotype}.flt_stringtie.log.e",
+        logo = "logs/{genotype}.flt_stringtie.log.o",
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Filtering stringtie assemblies with portcullis junc {wildcards.genotype}"
+    log:
+        "logs/{genotype}.stringtie_flt.log"
+    shell:
+        "junctools "
+        "gtf "
+        "-j {input.bed} "
+        "filter " 
+        "{input.gtf} "
+        "-o {output.gtf} "
+#
 rule write_tbl:
     input:
 #         trg = lambda wildcards: config['RNASEQ'],
-        gtf = "{genotype}/stringtie.mix.gtf",
+        gtf = "{genotype}/stringtie.merged.gtf",
     output:
         tbl = "{genotype}/transcripts/{genotype}.mikado.tbl",
     params:
@@ -102,8 +203,8 @@ rule write_tbl:
     run:
         with open(output.tbl, "w") as fout:
                 print(input.gtf,"st","True","1","False","True","True",sep='\t',file=fout)            
-
-
+# # 
+# 
 rule configure:
     input:
         lst = "{genotype}/transcripts/{genotype}.mikado.tbl",
@@ -146,8 +247,8 @@ rule configure:
         "-od {params.outdir} "
         "{output.yaml}"
 
-
-
+ 
+# 
 rule prepare:
     input:
         yaml = "{genotype}/transcripts/{genotype}.mikado.config.yaml",
@@ -331,7 +432,7 @@ rule pick:
         "--loci-out {params.loci} "
         "-od {params.outdir} "
         
-
+ 
 rule write_cds:
     input:
          loci = "{genotype}/mikado_transcripts.loci.gff3",
@@ -393,7 +494,15 @@ rule write_proteins:
                     tmprecord = SeqRecord(record.seq.translate(), id=record.id, description="")
                     SeqIO.write(tmprecord, outfile, "fasta")
 
+# 
 
+# 
+# 
 
-
+# 
+# 
+# 
+# 
+ 
+# 
 

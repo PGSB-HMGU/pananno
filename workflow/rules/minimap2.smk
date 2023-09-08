@@ -101,15 +101,15 @@ rule minimap_sammerge:
         "{files} ")
 
 
-
-
 rule convert_to_GTF:
     input:
-        bam = "{genotype}/isoseq/{sample}.mm2.bam"
+        bam = "{genotype}/isoseq/{sample}.mm2.bam",
+        fai = "{genotype}/{genotype}.fa.fai"
     output:
         bed = "{genotype}/isoseq/{sample}.mm2.bed",
         gp = "{genotype}/isoseq/{sample}.mm2.gp",
-        gtf = "{genotype}/isoseq/{sample}.mm2.gtf"
+        gtf = "{genotype}/isoseq/{sample}.mm2.gtf",
+        psl = "{genotype}/isoseq/{sample}.mm2.psl",
     params:
         job_name = "minimap2TOGTF",
         loge = "logs/{genotype}.{sample}.minimap2TOGTF.log.e",
@@ -140,4 +140,9 @@ rule convert_to_GTF:
         "-source=minimap2 "
         "{output.gp} "
         "{output.gtf} ")
+        shell("bedToPsl "
+        "-keepQuery "
+        "{input.fai} "
+        "{output.bed} "
+        "{output.psl} ")
         

@@ -19,13 +19,6 @@ def getSTARMappings():
 
 
 
-def getStringtieAssemblies():
-    file_list = []
-    for i in config['RNASEQ']:
-#         print(i)
-        for x in config['RNASEQ'][i].keys():
-            file_list.append(i+"/stringtie/"+x)
-    return file_list
 
 
 
@@ -37,12 +30,10 @@ rule all:
     input:
         expand("{samples}_Aligned.sortedByCoord.out.bam", samples=getSTARMappings()),
         expand("{genotype}/allsamples.bam", genotype = config['RNASEQ']),
-        expand("{genotype}/stringtie.merged.gtf", genotype = config['RNASEQ']),
         expand("{genotype}/portcullis/portcullis.sorted.alignments.bam.csi", genotype = config['RNASEQ']),
         expand("{genotype}/portcullis/portcullis.junctions.bed",genotype = config['RNASEQ']),
         expand("{genotype}/portcullis/portcullis.flt.pass.junctions.bed",genotype = config['RNASEQ']),
-        expand("{genotype}/stringtie.merged.junc_flt.gtf", genotype = config['RNASEQ']),
-
+ 
 
 # mapping RNAseq with STAR
 rule star_mapping:
@@ -79,7 +70,7 @@ rule star_mapping:
         input_str_fq1 = ",".join(input.fq1)
         input_str_fq2 = ",".join(input.fq2) if input.fq2 is not None else ""
         input_str =  " ".join([input_str_fq1, input_str_fq2])
-        print(input_str)
+#         print(input_str)
         if input_str_fq1.endswith('.gz'):
             shell("STAR "
             "--genomeDir {params.genomeDir}  "
@@ -173,7 +164,6 @@ rule star_sammerge:
         "-@ {resources.threads}"
         " {output.bam} "
         "{files} ")
-
 
 
 
@@ -280,107 +270,4 @@ rule portcullis_filter:
         "-o {params.prefix} "
         "{params.prep} "
         "{input.tab} "
-
-
-
-
-# assembling stringtie transcripts
-rule stringtie:
-    input:
-        bam = "{genotype}/star/{sample}_Aligned.sortedByCoord.out.bam",
-    output:
-        gtf = "{genotype}/stringtie/{sample}.stringtie.gtf",
-#         dir = directory("{genotype}/stringtie")
-    params:
-        job_name = "stringtie",
-        loge = "logs/{genotype}.{sample}.stringtie.log.e",
-        logo = "logs/{genotype}.{sample}.stringtie.log.o",
-    threads: 8
-    resources:
-        MB = 32000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 8,
-        threads = 8,
-        time = 480
-    message:
-        "Assembling transcripts {wildcards.genotype} {wildcards.sample} using stringtie @ {resources.threads} threads and {resources.MB} MB"
-    log:
-        "logs/{genotype}.{sample}.stringtie.log"
-    shell:
-        "stringtie  "
-        "-m 150 "
-        "-t "
-        "-f 0.3 "
-        "-p {resources.threads} "
-        "{input.bam} "
-        "-o {output.gtf}"
-
-
-
-# merge stringtie assemblies
-rule merge_stringtie:
-    input:
-        f1 = expand("{samples}.stringtie.gtf", samples = getStringtieAssemblies()),
-    output:
-        gtf = "{genotype}/stringtie.merged.gtf"
-    params:
-        job_name = "stringtie_merge",
-        loge = "logs/{genotype}.stringtie_merge.log.e",
-        logo = "logs/{genotype}.stringtie_merge.log.o",
-        gtf = "{genotype}/stringtie",
-    threads: 1
-    resources:
-        MB = 8000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480
-    message:
-        "merging stringtie assemblies from {wildcards.genotype}"
-    log:
-        "logs/{genotype}.stringtie_merge.log"
-    run:
-        files = glob.glob(params.gtf+"/*.gtf")
-        shell("stringtie  "
-        "--merge "
-        "-o {output.gtf} "
-        "{files} ")
-
-
-# run filter stringtie assemblies with portcullis splice junctions
-rule portcullis_filter_stringtie:
-    input:
-        gtf = "{genotype}/stringtie.merged.gtf",
-        bed = "{genotype}/portcullis/portcullis.flt.pass.junctions.bed",
-    output:
-        gtf = "{genotype}/stringtie.merged.junc_flt.gtf"
-    params:
-        job_name = "portcullis_flt",
-        loge = "logs/{genotype}.flt_stringtie.log.e",
-        logo = "logs/{genotype}.flt_stringtie.log.o",
-    threads: 1
-    resources:
-        MB = 8000,
-        nodes = 1,
-        Q = "pgsb",
-        XTRA = "",
-        load = 1,
-        threads = 1,
-        time = 480,
-    message:
-        "Filtering stringtie assemblies with portcullis junc {wildcards.genotype}"
-    log:
-        "logs/{genotype}.stringtie_flt.log"
-    shell:
-        "junctools "
-        "gtf "
-        "-j {input.bed} "
-        "filter " 
-        "{input.gtf} "
-        "-o {output.gtf} "
-
 

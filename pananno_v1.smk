@@ -65,9 +65,9 @@ rule all:
     input:
         rules.makeProject_all.input,
         rules.rnaseq_all.input,
+        rules.transcripts_all.input,
         rules.minimap2_all.input,
         rules.miniprot_all.input,
-        rules.transcripts_all.input,
         rules.hints_all.input,
         rules.abinitio_all.input,
         rules.combine_predictions_all.input,

@@ -9,6 +9,15 @@ from snakemake.utils import min_version
 min_version("6.0")
 
 
+def getIsoSeqMappings():
+    file_list = []
+    for i in config['ISOSEQ']:
+#         print(i)
+        for x in config['ISOSEQ'][i].keys():
+#             print(i+"/isoseq/"+x)
+            file_list.append(i+"/isoseq/"+x)
+            
+    return file_list
 
 
 WRK_DIR = os.getcwd()
@@ -35,12 +44,15 @@ rule all:
         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
         expand("{genome}/hints.intron_extrinsic.gff", genome = config['GENOME']),
 
+        # insoseq hints
+        expand("{genome}/hints.isoseq.mm2.gff", genome = config['ISOSEQ']),
+
         # TE "anti"-hints
         expand("{genome}/hints.EDTA.gff", genome = config['EDTA']),
 
-        # combine all
-        expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
-
+#         # combine all
+#         expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
+# 
 # 
 # run miniport 
 rule miniprot:
@@ -225,8 +237,8 @@ rule aln2hints_hc:
 # run aln2hints
 rule join_prothints:
     input:
-        gff = expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
-        gff_hc = expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
+        gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",
+        gff_hc = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",
     output:
         gff = "{genome}/miniprot.hints.gff"
     params:
@@ -254,7 +266,6 @@ rule join_prothints:
                 
 
 ### RNASeq hints
-
 rule sortBambyreads:
     input:
         bam = "{genome}/allsamples.bam",
@@ -289,7 +300,7 @@ rule sortBambyreads:
 
 
 
-# run aln2hints
+# run filterBAM
 rule filterbam:
     input:
         bam = "{genome}/allsamples.s.bam",
@@ -357,7 +368,7 @@ rule sort_flt_BAM:
 
 
 
-# run aln2hints
+# run bam2hints
 rule bam2hints:
     input:
         bam = "{genome}/allsamples.flt.s.bam",
@@ -522,6 +533,39 @@ rule merge_extrinsic_hints:
 
 
 
+### IsoSeq hints
+rule blat2hints:
+    input:
+        psl = expand("{sample}.mm2.psl", sample = getIsoSeqMappings())
+    output:
+        gff = "{genome}/hints.isoseq.mm2.gff",
+    params:
+        job_name = "blat2hints",
+        loge = "logs/{genome}.blat2hints.log.e",
+        logo = "logs/{genome}.blat2hints.log.o",
+    threads: 1
+    resources:
+        MB = 4000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Make hints from isoseq"
+    log:
+        "logs/{genome}.blat2hints.log"
+    shell:
+        "find {wildcards.genome}/isoseq -name \"*.psl\" -exec cat {{}} \; | "
+        "sort -n -k 16,16 | "
+        "sort -s -k 14,14 | "
+#         "perl -ne '@f=split; print if ($f[0]>=100)' | "
+        "blat2hints.pl --source=PB --nomult --ep_cutoff=20 --in=/dev/stdin --out={output.gff}"
+
+
+
+
 # make hints from EDTA TEs
 rule EDTA2hints:
     input:
@@ -564,8 +608,8 @@ def hints_combine_input(wildcards):
         tmpgffs.append("{genome}/miniprot.hints.gff")
     if "RNASEQ" in config.keys():
         tmpgffs.append("{genome}/hints.intron_extrinsic.gff")
-#     if "ISOSEQ" in config.keys():
-#         tmpgffs.append("hints.gmap.pacbio.combined.ep.gff")
+    if "ISOSEQ" in config.keys():
+        tmpgffs.append("{genome}/hints.isoseq.mm2.gff")
     if "EDTA" in config.keys():
         tmpgffs.append("{genome}/hints.EDTA.gff")
     return(tmpgffs)
