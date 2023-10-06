@@ -62,7 +62,7 @@ rule convert_supported2EVM:
         logo = "logs/{genotype}.convert_supported2EVM.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        MB = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -90,7 +90,7 @@ rule convert_augustus2EVM:
         logo = "logs/{genotype}.convert_augustus2EVM.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        MB = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -119,7 +119,7 @@ rule combine_augustus_mikado2EVM:
         logo = "logs/{genotype}.combine_augustus_mikado2EVM.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        MB = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -149,7 +149,7 @@ rule convert_miniport2EVM_ALN:
         logo = "logs/{genotype}.convert_miniprot2EVM.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        MB = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -179,7 +179,7 @@ rule convert_stringtie2EVM:
         logo = "logs/{genotype}.convert_transcripts2EVM.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        MB = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
