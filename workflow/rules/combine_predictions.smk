@@ -29,6 +29,7 @@ WRK_DIR = os.getcwd()
 rule all:
     input:
         expand("{genotype}/evm.abinitio.supported.gff", genotype = config['GENOME']),
+        expand("{genotype}/evm.abinitio.tsebra.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.uniref_plants_c50.miniprot_aln.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.stringtie_transcripts.gff", genotype = config['GENOME']),
@@ -36,19 +37,19 @@ rule all:
         expand("{genotype}/evm.weights.txt", genotype = config['GENOME']),
         expand("{genotype}/{genotype}."+RUN+".EVM.gff3", genotype = config['GENOME']),
 
-        expand("{genotype}/refine_prediction/{genotype}.mikado.tbl", genotype = config['GENOME']),
-        expand("{genotype}/refine_prediction/{genotype}.mikado.config.yaml", genotype = config['GENOME']),
-        expand("{genotype}/refine_prediction/mikado_prepared.gtf", genotype = config['GENOME']),
-        expand("{genotype}/refine_prediction/mikado_prepared.fasta", genotype = config['GENOME']),
-        expand("{genotype}/refine_prediction/mikado_transcripts.orfs.gff", genotype = config['GENOME']),
-        expand("{genotype}/refine_prediction/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['GENOME']),
-        expand("{genotype}/refine_prediction/mikado.db", genotype =  config['GENOME']),
-        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".monoloci.gff3",genotype =  config['GENOME']),
-        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.gff3",genotype =  config['GENOME']),
-        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.cds.fa",genotype =  config['GENOME']),
-        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.aa.fa",genotype =  config['GENOME']),
+#         expand("{genotype}/refine_prediction/{genotype}.mikado.tbl", genotype = config['GENOME']),
+#         expand("{genotype}/refine_prediction/{genotype}.mikado.config.yaml", genotype = config['GENOME']),
+#         expand("{genotype}/refine_prediction/mikado_prepared.gtf", genotype = config['GENOME']),
+#         expand("{genotype}/refine_prediction/mikado_prepared.fasta", genotype = config['GENOME']),
+#         expand("{genotype}/refine_prediction/mikado_transcripts.orfs.gff", genotype = config['GENOME']),
+#         expand("{genotype}/refine_prediction/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['GENOME']),
+#         expand("{genotype}/refine_prediction/mikado.db", genotype =  config['GENOME']),
+#         expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".monoloci.gff3",genotype =  config['GENOME']),
+#         expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.gff3",genotype =  config['GENOME']),
+#         expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.cds.fa",genotype =  config['GENOME']),
+#         expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.aa.fa",genotype =  config['GENOME']),
+# # 
 # 
-
 
 
 rule convert_supported2EVM:
@@ -78,6 +79,36 @@ rule convert_supported2EVM:
         "{input.gff} "
         "| sed 's/Augustus/AUGSUPP/' "
         "> {output.gff}"
+
+rule convert_TSEBRA2EVM:
+    input:
+        gff = "{genotype}/augustus.hints.all_combined.tsebra.gff",
+    output:
+        gff = "{genotype}/evm.abinitio.tsebra.gff",
+    params:
+        job_name = "converting",
+        loge = "logs/{genotype}.convert_tsebra2EVM.log.e",
+        logo = "logs/{genotype}.convert_tsebra2EVM.log.o",
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Converting augustus tsebra to EVM"
+    log:
+        "logs/{genotype}.convert_tsebra2EVM.log"
+    shell:
+        "~/tools/EVidenceModeler-v2.1.0/EvmUtils/misc/augustus_GTF_to_EVM_GFF3.pl "
+        "{input.gff} "
+        "| sed 's/Augustus/TSEBRA/' "
+        "> {output.gff}"
+
+
 
 rule convert_augustus2EVM:
     input:
@@ -110,7 +141,8 @@ rule combine_augustus_mikado2EVM:
     input:
         gff1 = "{genotype}/evm.abinitio.gff",
         gff2 = "{genotype}/evm.abinitio.supported.gff",
-        gff3 = "{genotype}/mikado_transcripts.loci.gff3"
+        gff3 = "{genotype}/mikado_transcripts.loci.gff3",
+        gff4 = "{genotype}/evm.abinitio.tsebra.gff"
     output:
         gff = "{genotype}/evm.abinitio_gene_predictions.gff",
     params:
@@ -135,6 +167,7 @@ rule combine_augustus_mikado2EVM:
         "{input.gff1} "
         "{input.gff2} "
         "{input.gff3} "
+        "{input.gff4} "
         "> {output.gff}"
 # 
 # protein
@@ -206,8 +239,9 @@ rule write_weights:
         w = "{genotype}/evm.weights.txt",
     params:
         job_name = "writeWeights",
-        augustus_weight = 1,
+        augustus_weight = 2,
         augsupp_weight = 10,
+        tsebra_weight = 5,
         prot_weight = 4,
         stringtie_weight = 8,
         other_weight = 10,
@@ -230,6 +264,7 @@ rule write_weights:
         with open(output.w, "w") as fout:
             print("ABINITIO_PREDICTION\tAugustus\t"+str(params.augustus_weight),file = fout) # line for augustus
             print("ABINITIO_PREDICTION\tAUGSUPP\t"+str(params.augsupp_weight),file = fout) # line for augustus supported
+            print("ABINITIO_PREDICTION\tTSEBRA\t"+str(params.tsebra_weight),file = fout) # line for augustus supported
             print("PROTEIN\tminiprot_protAln\t"+str(params.prot_weight),file = fout) # line for prots
             print("TRANSCRIPT\tstringtie\t"+str(params.stringtie_weight),file = fout) # line for stringtie
             print("OTHER_PREDICTION\tMikado_loci\t"+str(params.other_weight),file = fout) # line for mikado

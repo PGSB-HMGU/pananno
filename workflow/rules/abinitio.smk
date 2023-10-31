@@ -25,12 +25,13 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-#         expand("{genotype}/genome_chunks/contigs.fa", genotype = config['GENOME']),
+        expand("{genotype}/genome_chunks/contigs.fa", genotype = config['GENOME']),
         expand("{genotype}/{genotype}.lengths", genotype = config['GENOME']),
         expand("{genotype}/abinitio_jobs.lst", genotype = config['GENOME']),
         expand("{genotype}/augustus.contigs.gff", genotype = config['GENOME']),
         expand("{genotype}/augustus.hints.all_combined.gff3", genotype = config['GENOME']),
         expand("{genotype}/augustus.hints.all_combined.supported.gff3", genotype = config['GENOME']),
+        expand("{genotype}/augustus.hints.all_combined.tsebra.gff", genotype = config['GENOME']),
 
 
 # write lengths of genome to file
@@ -192,9 +193,9 @@ rule run_augustus_contigs:
 #         "--gff3=on "
         "--alternatives-from-evidence=true "
         "--allow_hinted_splicesites=atac "
-        '{input.fasta} '
-        '--outfile={wildcards.genotype}/augustus.contigs.gff '
-        '--errfile={wildcards.genotype}/augustus.contigs.err'
+        "{input.fasta} "
+        "--outfile={wildcards.genotype}/augustus.contigs.gff "
+        "--errfile={wildcards.genotype}/augustus.contigs.err"
 
 
 # combine augustus runs
@@ -212,7 +213,7 @@ rule combine_augustus:
         logo = "logs/{genotype}.augustus_combine.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        MB = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -302,3 +303,37 @@ rule extract_supported:
                         for UTR3 in db.children(isoform, featuretype="three_prime_utr",order_by='start'):
                             print(UTR3,file=fout)
 
+
+# run tsebra to select supported transcripts
+rule run_tsebra:
+    input:
+        gff = "{genotype}/augustus.hints.all_combined.gff",
+        hints = "{genotype}/hints.all_combined.gff",
+    output:
+        gff = "{genotype}/augustus.hints.all_combined.tsebra.gff",
+    params:
+        job_name = "tsebra",
+        threads = 1,
+        config = "/home/pgsb/thomas.lux/pananno/pananno.cfg",
+        loge = "logs/{genotype}.augustus.tsebra.log.e",
+        logo = "logs/{genotype}.augustus.tsbebra.log.o",
+    threads: 1
+    resources:
+        MB = 64000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 4320,
+    message:
+        "Running tsebra"
+    log:
+        "logs/{genotype}.augustus.tsebra.log",
+    shell:
+        "~/tools/TSEBRA/bin/tsebra.py "
+        "-g {input.gff} "
+        "-e {input.hints} "
+        "-c {params.config} "
+        "-o {output.gff} "
+        
