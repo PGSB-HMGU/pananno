@@ -19,6 +19,7 @@ rule all:
         expand("{genome}/STAR_idx/{ext}", genome = GENOME, ext = ['chrName.txt','chrLength.txt','chrStart.txt','chrNameLength.txt','genomeParameters.txt','Genome','SA','SAindex']),
         expand("{genome}/{genome}.mpi", genome = GENOME),
         expand("{genome}/{genome}.mmi", genome = GENOME),
+        expand("{genome}/{genome}.fa.fai", genome = GENOME),
 
 
 #decompress
@@ -80,7 +81,7 @@ rule STAR_idx:
         MB = 512000,
         nodes = 1,
         Q = "pgsb",
-        XTRA = "--qos cpu_reservation --reservation pgsb_users",
+        XTRA = "--qos cpu_reservation --reservation pgsb_user",
         load = 1,
         threads = 1,
         time = 20160,
@@ -158,7 +159,34 @@ rule minimap2_idx:
         "-d {output.mmi} "
         "{input.fasta} "
 
-
+# build miniport index
+rule fasta_idx:
+    input:
+        fasta = "{genome}/{genome}.fa"
+    output:
+        fai = "{genome}/{genome}.fa.fai"
+    params:
+        job_name = "minimapidx",
+        loge = "logs/{genome}.fastaidx.log.e",
+        logo = "logs/{genome}.fastaidx.log.o",
+    threads: 4
+    resources:
+        MB = 128000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 4,
+        threads = 4,
+        time = 120,
+    message:
+        "Building fasta index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
+    log:
+        "logs/{genome}.fastaidx.log"
+    shell:
+        "samtools "
+        "faidx "
+        "{input.fasta} "
+        "-o {output.fai} "
 
 # # 
 # # 
