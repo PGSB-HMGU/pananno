@@ -36,6 +36,7 @@ rule all:
         expand("{genotype}/evm.abinitio_gene_predictions.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.weights.txt", genotype = config['GENOME']),
         expand("{genotype}/{genotype}."+RUN+".EVM.gff3", genotype = config['GENOME']),
+        expand("{genotype}/{genotype}."+RUN+".EVM.no_ELM.gff3", genotype = config['GENOME']),
 
         expand("{genotype}/refine_prediction/{genotype}.mikado.tbl", genotype = config['GENOME']),
         expand("{genotype}/refine_prediction/{genotype}.mikado.config.yaml", genotype = config['GENOME']),
@@ -323,11 +324,40 @@ rule runEVM:
         "--overlapSize {params.overlapSize} ")
         os.chdir('../')
 
+rule removeELM:
+    input:
+        evm = "{genotype}/{genotype}."+RUN+".EVM.gff3",
+    output:
+        evm = "{genotype}/{genotype}."+RUN+".EVM.no_ELM.gff3",
+    params:
+        job_name = "removeELM",
+        loge = "logs/{genotype}.evm_removeELM.log.e",
+        logo = "logs/{genotype}.evm_removeELM.log.o",
+    threads: 1
+    resources:
+        MB = 16000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Remove ELM"
+    log:
+        "logs/{genotype}.evm_removeELM.log"
+    shell:
+        "grep -Pv \"\tEVM_elm\t\" {input.evm} > {output.evm} "
+    
+
+
+
+
 # refine
 rule write_tbl:
     input:
         augsup = "{genotype}/augustus.hints.all_combined.supported.gff3",
-        evm = "{genotype}/{genotype}."+RUN+".EVM.gff3",
+        evm = "{genotype}/{genotype}."+RUN+".EVM.no_ELM.gff3",
         mik = "{genotype}/mikado_transcripts.loci.gff3",
         prot = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
         TSEBRA = "{genotype}/augustus.hints.all_combined.tsebra.gff",
@@ -481,7 +511,7 @@ rule diamond:
         loge = "logs/{genotype}.refine_prediction.blofelding.log.e",
     threads: 16
     resources:
-        MB = 16000,
+        MB = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
