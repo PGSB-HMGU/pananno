@@ -384,10 +384,10 @@ rule write_tbl:
     run:
         with open(output.tbl, "w") as fout:
                 print(input.TSEBRA,"TSEBRA","True","5","True","True","False","False",sep='\t',file=fout)
-                print(input.augsup,"augsupp","True","5","True","True","False","False",sep='\t',file=fout)
-                print(input.evm,"evm","True","5","True","True","False","False",sep='\t',file=fout)
-                print(input.mik,"mik","True","5","False","True","False","False",sep='\t',file=fout)
-                print(input.prot,"prot","True","5","False","True","False","False",sep='\t',file=fout)
+                print(input.augsup,"augsupp","True","2","True","True","False","False",sep='\t',file=fout)
+                print(input.evm,"evm","True","10","True","True","False","False",sep='\t',file=fout)
+                print(input.mik,"mik","True","10","False","True","False","False",sep='\t',file=fout)
+                print(input.prot,"prot","True","6","False","True","False","False",sep='\t',file=fout)
 
 
 rule configure:
