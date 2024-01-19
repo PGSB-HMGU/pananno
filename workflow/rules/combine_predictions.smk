@@ -360,7 +360,7 @@ rule write_tbl:
         evm = "{genotype}/{genotype}."+RUN+".EVM.no_ELM.gff3",
         mik = "{genotype}/mikado_transcripts.loci.gff3",
         prot = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
-        TSEBRA = "{genotype}/augustus.hints.all_combined.tsebra.gff",
+        TSEBRA = "{genotype}/augustus.hints.all_combined.tsebra.gff3",
     output:
         tbl = "{genotype}/refine_prediction/{genotype}.mikado.tbl",
     params:
@@ -384,7 +384,7 @@ rule write_tbl:
     run:
         with open(output.tbl, "w") as fout:
                 print(input.TSEBRA,"TSEBRA","True","5","True","True","False","False",sep='\t',file=fout)
-                print(input.augsup,"augsupp","True","2","True","True","False","False",sep='\t',file=fout)
+#                 print(input.augsup,"augsupp","True","2","True","True","False","False",sep='\t',file=fout)
                 print(input.evm,"evm","True","10","True","True","False","False",sep='\t',file=fout)
                 print(input.mik,"mik","True","10","False","True","False","False",sep='\t',file=fout)
                 print(input.prot,"prot","True","6","False","True","False","False",sep='\t',file=fout)

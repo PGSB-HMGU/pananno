@@ -32,6 +32,7 @@ rule all:
         expand("{genotype}/augustus.hints.all_combined.gff3", genotype = config['GENOME']),
         expand("{genotype}/augustus.hints.all_combined.supported.gff3", genotype = config['GENOME']),
         expand("{genotype}/augustus.hints.all_combined.tsebra.gff", genotype = config['GENOME']),
+        expand("{genotype}/augustus.hints.all_combined.tsebra.gff3", genotype = config['GENOME']),
 
 
 # write lengths of genome to file
@@ -335,5 +336,33 @@ rule run_tsebra:
         "-g {input.gff} "
         "-e {input.hints} "
         "-c {params.config} "
+        "-o {output.gff} "
+        
+
+rule tsebra2gff3:
+    input:
+        gff = "{genotype}/augustus.hints.all_combined.gff",
+    output:
+        gff = "{genotype}/augustus.hints.all_combined.tsebra.gff3",
+    params:
+        job_name = "tsebra",
+        threads = 1,
+        loge = "logs/{genotype}.augustus.tsebra2gff3.log.e",
+        logo = "logs/{genotype}.augustus.tsbebra2gff3.log.o",
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 4320,
+    message:
+        "Converting tsebra to gff3"
+    log:
+        "logs/{genotype}.augustus.tsebra2gff3.log",
+    shell:
+        "gffread {input.gff} "
         "-o {output.gff} "
         
