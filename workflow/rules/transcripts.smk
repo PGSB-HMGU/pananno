@@ -10,6 +10,7 @@ from snakemake.utils import min_version
 min_version("6.0")
 
 BLASTFASTA = config['REFPROT']['uniref_plants_c50']
+# BLASTFASTA = config['REFPROT']['sprot_plants']
 
 def getStringtieAssemblies():
     file_list = []

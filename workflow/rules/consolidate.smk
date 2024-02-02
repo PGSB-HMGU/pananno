@@ -16,24 +16,22 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        expand("{genome}/{genome}."+RUN+".EVM.nonTE.pep", genome = config['GENOME']),
-        expand("{genome}/{genome}."+RUN+".EVM.nonTE.cds", genome = config['GENOME']),
-#         expand("{genome}/consolidate/{genome}.{anno}.miniprot.gff", genome = config['GENOME'], anno = config['GENOME']),
+        expand("{genome}/{genome}.mikado_refined_prediction."+RUN+".loci.aa.fa", genome = config['GENOME']),
+        expand("{genome}/{genome}.mikado_refined_prediction."+RUN+".loci.flt.aa.fa", genome = config['GENOME']),
+        expand("{genome}/consolidate/{genome}.{anno}.miniprot.gff", genome = config['GENOME'], anno = config['GENOME']),
 #         expand("{genome}/consolidate/{genome}.{anno}.mm2.bam", genome = config['GENOME'], anno = config['GENOME']),
 
 
-rule getNonTEprots:
+rule removeNonSenseProts:
     input:
-        gff = "{genome}/{genome}."+RUN+".EVM.gff3",
-        prot = "{genome}/{genome}."+RUN+".EVM.pep",
-        cds = "{genome}/{genome}."+RUN+".EVM.cds",
+        prot =  "{genome}/{genome}.mikado_refined_prediction."+RUN+".loci.aa.fa",
+        tsv = "{genome}.mikado_refined_prediction."+RUN+".loci.aa.tsv",
     output:
-        prot = "{genome}/{genome}."+RUN+".EVM.nonTE.pep",
-        cds = "{genome}/{genome}."+RUN+".EVM.nonTE.cds"
+        prot =  "{genome}/{genome}.mikado_refined_prediction."+RUN+".loci.flt.aa.fa",
     params:
-        job_name = "getNonTEprots",
-        loge = "logs/{genome}.consolidate.getNonTEprots.log.e",
-        logo = "logs/{genome}.consolidate.getNonTEprots.log.o",
+        job_name = "removenonsensprots",
+        loge = "logs/{genome}.consolidate.removenonsensprots.log.e",
+        logo = "logs/{genome}.consolidate.removenonsensprots.log.o",
     threads: 1
     resources:
         MB = 16000,
@@ -44,47 +42,31 @@ rule getNonTEprots:
         threads = 1,
         time = 960,
     message:
-        "Getting non TE tagged prots"
+        "Remove non-sense prots"
     log:
-        "logs/{genome}.consolidate.getNonTEprots.log"
+        "logs/{genome}.consolidate.removenonsensprots.log"
     run:
-        geneList = []
-        with open(input.gff, 'r') as fdh:
-            reader = csv.reader(fdh, delimiter="\t")
-            for line in reader:
-                if len(line) != 0:
-                    if line[0].startswith('#') is False:
-                        if line[1] == 'EVM' and line[2] == 'mRNA':
-                           tags = line[8].split(";")
-                           tags = {x.split('=')[0] : x.split('=')[1] for x in tags if '=' in x}
-#                            print(tags['ID'])
-                           geneList.append(tags['ID'])
-
+        ids = set()
+        with open(input.tsv, "r") as fdh:
+            lines = csv.reader(fdh, delimiter="\t")
+            for line in lines:
+#                 print(line)            
+                ids.add(line[0])
         with open(input.prot, "r") as infile:
             with open(output.prot, "w") as outfile:
                 for record in SeqIO.parse(infile, "fasta"):
-#                     print(record.id)
-                    if record.id in geneList:
-#                         print(record)
-#                 tmprecord = SeqRecord(record.seq.translate(), id=record.id, description="")
+            #                     print(record.id)
+                    if record.seq.startswith("M") and record.seq.endswith("*") and record.id in ids:
+            #                         print(record)
+            #                 tmprecord = SeqRecord(record.seq.translate(), id=record.id, description="")
                         SeqIO.write(record, outfile, "fasta")
-
-        with open(input.cds, "r") as infile:
-            with open(output.cds, "w") as outfile:
-                for record in SeqIO.parse(infile, "fasta"):
-#                     print(record.id)
-                    if record.id in geneList:
-#                         print(record)
-#                 tmprecord = SeqRecord(record.seq.translate(), id=record.id, description="")
-                        SeqIO.write(record, outfile, "fasta")
-
 
 
 # run miniport 
 rule miniprot:
     input:
         mpi = "{genome}/{genome}.mpi",
-        prots = "{anno}/{anno}."+RUN+".EVM.pep",
+        prots = "{anno}/{anno}.mikado_refined_prediction."+RUN+".loci.flt.aa.fa",
     output:
         gff = "{genome}/consolidate/{genome}.{anno}.miniprot.gff"
     params:
@@ -93,7 +75,7 @@ rule miniprot:
         logo = "logs/{genome}.{anno}.consolidate.miniprot.log.o",
     threads: 8
     resources:
-        MB = 256000,
+        MB = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",

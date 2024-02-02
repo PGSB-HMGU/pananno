@@ -50,8 +50,8 @@ rule all:
         # TE "anti"-hints
         expand("{genome}/hints.EDTA.gff", genome = config['EDTA']),
 
-#         # combine all
-#         expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
+        # combine all
+        expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
 # 
 # 
 # run miniport 
