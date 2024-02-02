@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+# submit to cluster: --reason --cluster "sbatch -p {resources.Q} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --local-cores 16 --max-jobs-per-second 10 --max-status-checks-per-second 10
+>>>>>>> 8d72def (sync)
 # Version: master
 
 
@@ -70,6 +74,7 @@ rule STAR_idx:
         genomeChrBinNbits = '18',
         genomeSAindexNbases = '13',
 #         limitGenomeGenerateRAM = '488148149330',
+<<<<<<< HEAD
         limitGenomeGenerateRAM = '512000000000',
         # limitGenomeGenerateRAM = '256000000000',
         threads = 8,
@@ -79,12 +84,29 @@ rule STAR_idx:
     threads: 8
     resources:
         MB = 512000,
+=======
+        # limitGenomeGenerateRAM = '512000000000',
+        limitGenomeGenerateRAM = '256000000000',
+
+        threads = 1,
+        job_name = "STAR_idx",
+        logo = "logs/{genome}.buildingSTARidx.log.o",
+        loge = "logs/{genome}.buildingSTARidx.log.e",
+    threads: 1
+    resources:
+        MB = 256000,
+>>>>>>> 8d72def (sync)
         nodes = 1,
         Q = "pgsb",
         XTRA = "--qos cpu_reservation --reservation pgsb_user",
         load = 1,
+<<<<<<< HEAD
         threads = 8,
         time = 2880,
+=======
+        threads = 1,
+        time = 1440,
+>>>>>>> 8d72def (sync)
     message:
         "Building STAR index for {wildcards.genome}"
     log:

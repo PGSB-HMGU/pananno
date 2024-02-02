@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+# submit to cluster: --reason --cluster "sbatch -p {resources.Q} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --local-cores 16 --max-jobs-per-second 10 --max-status-checks-per-second 10
+>>>>>>> 8d72def (sync)
 # Version: master
 
 
@@ -53,7 +57,11 @@ rule star_mapping:
         logo = "logs/{genotype}.{sample}.mapping.log.o",
     threads: 8
     resources:
+<<<<<<< HEAD
         MB = 256000, #110,129,765,838
+=======
+        MB = 128000, #110,129,765,838
+>>>>>>> 8d72def (sync)
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -216,7 +224,11 @@ rule portcullis_junc:
         prep = "{genotype}/portcullis" 
     threads: 8
     resources:
+<<<<<<< HEAD
         MB = 128000,
+=======
+        MB = 32000,
+>>>>>>> 8d72def (sync)
         nodes = 1,
         Q = "pgsb",
         XTRA = "",

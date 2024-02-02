@@ -1,3 +1,7 @@
+<<<<<<< HEAD
+=======
+# submit to cluster: --reason --cluster "sbatch -p {resources.Q} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --local-cores 16 --max-jobs-per-second 10 --max-status-checks-per-second 10
+>>>>>>> 8d72def (sync)
 # Version: master
 
 
@@ -28,12 +32,21 @@ rule all:
         # protein hints
         expand("{genome}/{genome}.uniref_plants_c50.miniprot.aln", genome = config['GENOME']),
         expand("{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff", genome = config['GENOME']),
+<<<<<<< HEAD
         # expand("{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf", genome = config['GENOME']),
         # expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
         # expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
 
         # # intron/ep hints based on RNASEQ
+=======
+        expand("{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf", genome = config['GENOME']),
+        expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
+        expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
+        expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
+
+        # intron/ep hints based on RNASEQ
+>>>>>>> 8d72def (sync)
         expand("{genome}/allsamples.s.bam", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.bam", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.s.bam", genome = config['GENOME']),
@@ -43,6 +56,7 @@ rule all:
         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
         expand("{genome}/hints.intron_extrinsic.gff", genome = config['GENOME']),
 
+<<<<<<< HEAD
         # # insoseq hints
         expand("{genome}/hints.isoseq.mm2.gff", genome = config['ISOSEQ']),
 
@@ -50,6 +64,15 @@ rule all:
         expand("{genome}/hints.EDTA.gff", genome = config['EDTA']),
 
         # # combine all
+=======
+        # insoseq hints
+        expand("{genome}/hints.isoseq.mm2.gff", genome = config['ISOSEQ']),
+
+        # TE "anti"-hints
+        expand("{genome}/hints.EDTA.gff", genome = config['EDTA']),
+
+        # combine all
+>>>>>>> 8d72def (sync)
         expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
 # 
 # 
@@ -66,13 +89,21 @@ rule miniprot:
         logo = "logs/{genome}.uniref_plants_c50.miniprot_hints.log.o",
     threads: 8
     resources:
+<<<<<<< HEAD
         MB = 128000,
+=======
+        MB = 64000,
+>>>>>>> 8d72def (sync)
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
         load = 8,
         threads = 8,
+<<<<<<< HEAD
         time = 960,
+=======
+        time = 480,
+>>>>>>> 8d72def (sync)
     message:
         "Aligning uniref_plants_c50 against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
     log:
@@ -153,8 +184,12 @@ rule miniprothints:
 # run aln2hints
 rule aln2hints:
     input:
+<<<<<<< HEAD
         # gff = "{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf"
         gff = "{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff"
+=======
+        gff = "{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf"
+>>>>>>> 8d72def (sync)
     output:
         gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff"
     params:
@@ -238,7 +273,11 @@ rule aln2hints_hc:
 rule join_prothints:
     input:
         gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",
+<<<<<<< HEAD
         # gff_hc = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",
+=======
+        gff_hc = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",
+>>>>>>> 8d72def (sync)
     output:
         gff = "{genome}/miniprot.hints.gff"
     params:
@@ -259,8 +298,12 @@ rule join_prothints:
     log:
         "logs/{genome}.join_prothints.log"
     shell:
+<<<<<<< HEAD
         # "cat {input.gff} {input.gff_hc} "
         "cat {input.gff} "
+=======
+        "cat {input.gff} {input.gff_hc} "
+>>>>>>> 8d72def (sync)
         "| sort -n -k 4,4 | sort -s -n -k 5,5 | sort -s -k 3,3 | sort -s -k 1,1 | "
         "~/tools/Augustus/scripts/join_mult_hints.pl "
         "> {output.gff}"
@@ -319,7 +362,11 @@ rule filterbam:
         XTRA = "",
         load = 1,
         threads = 1,
+<<<<<<< HEAD
         time = 960,
+=======
+        time = 480,
+>>>>>>> 8d72def (sync)
     message:
         "Running filterBAM"
     log:
@@ -546,7 +593,11 @@ rule blat2hints:
         logo = "logs/{genome}.blat2hints.log.o",
     threads: 1
     resources:
+<<<<<<< HEAD
         MB = 32000,
+=======
+        MB = 4000,
+>>>>>>> 8d72def (sync)
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -579,7 +630,11 @@ rule EDTA2hints:
         logo = "logs/{genome}.EDTA2hints.log.e",
     threads: 1
     resources:
+<<<<<<< HEAD
         MB = 16000,
+=======
+        MB = 4000,
+>>>>>>> 8d72def (sync)
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
