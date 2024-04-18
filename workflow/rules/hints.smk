@@ -67,13 +67,13 @@ rule miniprot:
         logo = "logs/{genome}.uniref_plants_c50.miniprot_hints.log.o",
     threads: 8
     resources:
-        MB = 64000,
+        MB = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
         load = 8,
         threads = 8,
-        time = 480,
+        time = 960,
     message:
         "Aligning uniref_plants_c50 against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
     log:
