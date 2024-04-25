@@ -318,7 +318,7 @@ rule filterbam:
         XTRA = "",
         load = 1,
         threads = 1,
-        time = 480,
+        time = 960,
     message:
         "Running filterBAM"
     log:
