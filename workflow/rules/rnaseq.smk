@@ -217,7 +217,7 @@ rule portcullis_junc:
         prep = "{genotype}/portcullis" 
     threads: 8
     resources:
-        MB = 32000,
+        MB = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
