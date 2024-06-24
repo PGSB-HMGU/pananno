@@ -34,7 +34,7 @@ rule all:
         expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
 
-        # intron/ep hints based on RNASEQ
+        # # intron/ep hints based on RNASEQ
         expand("{genome}/allsamples.s.bam", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.bam", genome = config['GENOME']),
         expand("{genome}/allsamples.flt.s.bam", genome = config['GENOME']),
@@ -44,14 +44,14 @@ rule all:
         expand("{genome}/ep_hints.gff", genome = config['GENOME']),
         expand("{genome}/hints.intron_extrinsic.gff", genome = config['GENOME']),
 
-        # insoseq hints
-        expand("{genome}/hints.isoseq.mm2.gff", genome = config['ISOSEQ']),
+        # # insoseq hints
+        # expand("{genome}/hints.isoseq.mm2.gff", genome = config['ISOSEQ']),
 
-        # TE "anti"-hints
+        # # TE "anti"-hints
         expand("{genome}/hints.EDTA.gff", genome = config['EDTA']),
 
-        # combine all
-        expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
+        # # combine all
+        # expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
 # 
 # 
 # run miniport 
