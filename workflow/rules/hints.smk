@@ -45,13 +45,13 @@ rule all:
         expand("{genome}/hints.intron_extrinsic.gff", genome = config['GENOME']),
 
         # # insoseq hints
-        # expand("{genome}/hints.isoseq.mm2.gff", genome = config['ISOSEQ']),
+        expand("{genome}/hints.isoseq.mm2.gff", genome = config['ISOSEQ']),
 
         # # TE "anti"-hints
         expand("{genome}/hints.EDTA.gff", genome = config['EDTA']),
 
         # # combine all
-        # expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
+        expand("{genome}/hints.all_combined.gff", genome = config['EDTA'])
 # 
 # 
 # run miniport 
