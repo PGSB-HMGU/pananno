@@ -48,7 +48,7 @@ rule minimap2_hq:
         XTRA = "",
         load = 8,
         threads = 8,
-        time = 360,
+        time = 2880,
     message:
         "Mapping {wildcards.sample} to {wildcards.genotype} @ {resources.threads} threads and {resources.MB} MB"
     log:
