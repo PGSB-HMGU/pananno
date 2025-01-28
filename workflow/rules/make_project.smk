@@ -73,19 +73,18 @@ rule STAR_idx:
 #         limitGenomeGenerateRAM = '488148149330',
         limitGenomeGenerateRAM = '512000000000',
         # limitGenomeGenerateRAM = '256000000000',
-
-        threads = 1,
+        threads = 8,
         job_name = "STAR_idx",
         logo = "logs/{genome}.buildingSTARidx.log.o",
         loge = "logs/{genome}.buildingSTARidx.log.e",
-    threads: 1
+    threads: 8
     resources:
         MB = 512000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "--qos cpu_reservation --reservation pgsb_user",
         load = 1,
-        threads = 1,
+        threads = 8,
         time = 2880,
     message:
         "Building STAR index for {wildcards.genome}"

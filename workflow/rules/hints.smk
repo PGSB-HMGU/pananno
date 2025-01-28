@@ -545,7 +545,7 @@ rule blat2hints:
         logo = "logs/{genome}.blat2hints.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        MB = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -578,7 +578,7 @@ rule EDTA2hints:
         logo = "logs/{genome}.EDTA2hints.log.e",
     threads: 1
     resources:
-        MB = 4000,
+        MB = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
