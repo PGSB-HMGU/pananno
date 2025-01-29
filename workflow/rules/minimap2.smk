@@ -42,7 +42,7 @@ rule minimap2_hq:
         logo = "logs/{genotype}.{sample}.minimap2.log.o",
     threads: 8
     resources:
-        MB = 32000,
+        MB = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",

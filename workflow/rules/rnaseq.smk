@@ -54,7 +54,7 @@ rule star_mapping:
         logo = "logs/{genotype}.{sample}.mapping.log.o",
     threads: 8
     resources:
-        MB = 128000, #110,129,765,838
+        MB = 256000, #110,129,765,838
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
