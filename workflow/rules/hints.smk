@@ -29,9 +29,9 @@ rule all:
         # protein hints
         expand("{genome}/{genome}.uniref_plants_c50.miniprot.aln", genome = config['GENOME']),
         expand("{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff", genome = config['GENOME']),
-        expand("{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf", genome = config['GENOME']),
-        expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
-        expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
+        # expand("{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf", genome = config['GENOME']),
+        # expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",genome = config['GENOME']),
+        # expand("{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",genome = config['GENOME']),
         expand("{genome}/miniprot.hints.gff",genome = config['GENOME']),
 
         # # intron/ep hints based on RNASEQ
@@ -154,7 +154,8 @@ rule miniprothints:
 # run aln2hints
 rule aln2hints:
     input:
-        gff = "{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf"
+        # gff = "{genome}/{genome}_uniref_plants_c50_miniprothints/miniprot.gtf"
+        gff = "{genome}/{genome}.uniref_plants_c50.miniprot_scored.gff"
     output:
         gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff"
     params:
@@ -238,7 +239,7 @@ rule aln2hints_hc:
 rule join_prothints:
     input:
         gff = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hints.gff",
-        gff_hc = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",
+        # gff_hc = "{genome}/{genome}_uniref_plants_c50.miniprot_scored.hc.hints.gff",
     output:
         gff = "{genome}/miniprot.hints.gff"
     params:
@@ -259,7 +260,8 @@ rule join_prothints:
     log:
         "logs/{genome}.join_prothints.log"
     shell:
-        "cat {input.gff} {input.gff_hc} "
+        # "cat {input.gff} {input.gff_hc} "
+        "cat {input.gff} "
         "| sort -n -k 4,4 | sort -s -n -k 5,5 | sort -s -k 3,3 | sort -s -k 1,1 | "
         "~/tools/Augustus/scripts/join_mult_hints.pl "
         "> {output.gff}"

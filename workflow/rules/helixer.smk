@@ -1,5 +1,5 @@
-# submit to cluster: --reason --cluster "sbatch -p {resources.Q} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --local-cores 16 --max-jobs-per-second 10 --max-status-checks-per-second 10
-# submit to gpu: --reason --cluster "sbatch -p {resources.partition} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --qos {resources.Q}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --local-cores 16 --max-jobs-per-second 10 --max-status-checks-per-second 10
+# submit to cluster: --reason --cluster "sbatch -p {resources.Q} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120  --max-jobs-per-second 10 --max-status-checks-per-second 10
+# submit to gpu: --reason --cluster "sbatch -p {resources.partition} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --qos {resources.Q} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 10 --max-status-checks-per-second 10
 # Version: master
 
 
@@ -10,16 +10,33 @@ from snakemake.utils import min_version
 
 min_version("6.0")
 
+
+
+def aggregate_helixer(wildcards):
+    checkpoint_output = checkpoints.split_genome.get(**wildcards).output[0]
+    file_names = []
+    for line in open(checkpoint_output).readlines():
+        # print(line)
+        l = line.split("\t")
+        filename = l[0].split('/')
+        genotype = filename[0]
+        chromosome = filename[2].split('.')[0]
+        print(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
+        # tmp = re.sub("--outfile=","",l[5])
+        file_names.append(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
+    return file_names
+
+
 WRK_DIR = os.getcwd()
 
 rule all:
     input:
         expand("{genotype}/genome_chunks/contigs.fa", genotype=config['GENOME']),
         expand("{genotype}/{genotype}.lengths", genotype = config['GENOME']),
-        # expand("{genotype}/{genotype}.helixer.gff", genotype=config['GENOME']), 
+        expand("{genotype}/{genotype}.helixer.combined.gff3", genotype = config['GENOME']), 
 
 # Write lengths of genome to file
-rule split_genome:
+checkpoint split_genome:
     input:
         genome="{genotype}/{genotype}.fa",
     output:
@@ -67,7 +84,7 @@ rule run_helixer:
         outfile="{genotype}/{genotype}.{chrom}.helixer.gff",
     params:
         job_name="helixer",
-        species=lambda wildcards: config['SPECIES'][wildcards.genotype],
+        species= "{genotype}",
         lineage="land_plant",
         threshold="0.9",
         threads=4,
@@ -91,6 +108,34 @@ rule run_helixer:
         "Helixer.py "
         "--lineage {params.lineage} "
         "--fasta-path {input.fasta} "
-        "--gff-output-path {output.outfile} "
+        "--gff-output-path {wildcards.genotype}/{wildcards.genotype}.{wildcards.chrom}.helixer.gff "
         "--peak-threshold {params.threshold} "
-        "--species {params.species}"
+        "--species {params.species} "
+
+# combine augustus runs
+rule combine_helixer:
+    input:
+        gffs  = aggregate_helixer,
+        # gff = "{genotype}/{genotype}.{chrom}.helixer.gff",
+    output:
+        gff = "{genotype}/{genotype}.helixer.combined.gff3",
+    params:
+        job_name = "combining",
+        threads = 1,
+        loge = "logs/{genotype}.helixer_combine.log.e",
+        logo = "logs/{genotype}.helixer_combine.log.o",
+    threads: 1
+    resources:
+        MB = 32000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Combining augustus outputs"
+    log:
+        "logs/{genotype}.helixer_combine.log",
+    shell:
+        "cat {input.gffs} > {output.gff}"
