@@ -1,0 +1,16 @@
+name: pananno
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - minimap2
+  - miniprot
+  - gffread
+  - gffutils
+  - pandas
+  - python=3.9
+  - snakemake
+  - star
+  - stringtie
+ 
