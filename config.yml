@@ -1,0 +1,25 @@
+REFPROT:
+    ARAPORT: /Volumes/tank/datasets/resources/Araport11_genes.201606.changed_headers_48359seqs.pep.fasta
+
+GENOME:
+    NTEN: /Volumes/tank/datasets/ggg/assemblies_v2/contig_60_pilon.fa.gz
+    NLEU: /Volumes/tank/datasets/ggg/assemblies_v2/contig_304_pilon.fa.gz
+RNASEQ:
+    NTEN:
+        root:
+            fq1: ['/Volumes/tank/datasets/ggg/piptochaetium.napostaense/Pnap_root_1.fq.gz']
+            fq2: ['/Volumes/tank/datasets/ggg/piptochaetium.napostaense/Pnap_root_2.fq.gz']
+        leaf:
+            fq1: ['/Volumes/tank/datasets/ggg/piptochaetium.napostaense/Pnap_leaf_1.fq.gz']
+            fq2: ['/Volumes/tank/datasets/ggg/piptochaetium.napostaense/Pnap_leaf_2.fq.gz']
+        stem:
+            fq1: ['/Volumes/tank/datasets/ggg/piptochaetium.napostaense/Pnap_stem_1.fq.gz']
+            fq2: ['/Volumes/tank/datasets/ggg/piptochaetium.napostaense/Pnap_stem_2.fq.gz']
+        floret:
+            fq1: ['/Volumes/tank/datasets/ggg/piptochaetium.napostaense/Pnap_floret_1.fq']
+            fq2: ['/Volumes/tank/datasets/ggg/piptochaetium.napostaense/Pnap_floret_2.fq']
+ISOSEQ:
+    NTEN:
+        hq: /Volumes/tank/datasets/ggg/anno_May22/nten/NTENUIS.r1.pgsb.Jun2022.high_longest.cds.fa
+    NLEU:
+        hq: /Volumes/tank/datasets/ggg/anno_May22/nleu/NLEUCOTRICHA.r1.pgsb.May2022.high_longest.cds.fa
