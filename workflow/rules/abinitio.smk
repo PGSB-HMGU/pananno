@@ -144,7 +144,7 @@ rule run_augustus:
         "--species={params.species} "
         "--hintsfile={input.hints} "
         "--extrinsicCfgFile={params.extrinsic} "
-        # "--UTR=on "
+        "--UTR=on "
         # "--print_utr=on "
 #         "--gff3=on "
         "--alternatives-from-evidence=true "
@@ -173,7 +173,7 @@ rule run_augustus_contigs:
         logo = "logs/{genotype}.augustus.contigs.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        MB = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -189,7 +189,7 @@ rule run_augustus_contigs:
         "--species={params.species} "
         "--hintsfile={input.hints} "
         "--extrinsicCfgFile={params.extrinsic} "
-        # "--UTR=on "
+        "--UTR=on "
         # "--print_utr=on "
 #         "--gff3=on "
         "--alternatives-from-evidence=true "
