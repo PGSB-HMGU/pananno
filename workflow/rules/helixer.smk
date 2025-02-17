@@ -1,4 +1,4 @@
-# submit to cluster: --reason --cluster "sbatch -p {resources.Q} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120  --max-jobs-per-second 10 --max-status-checks-per-second 10
+# submit to cluster: --reason --cluster "sbatch -p {resources.partition} --qos {resources.qos} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 0 --latency-wait 120  --max-jobs-per-second 10 --max-status-checks-per-second 10
 # submit to gpu: --reason --cluster "sbatch -p {resources.partition} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --qos {resources.Q} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 10 --max-status-checks-per-second 10
 # Version: master
 
@@ -21,7 +21,7 @@ def aggregate_helixer(wildcards):
         filename = l[0].split('/')
         genotype = filename[0]
         chromosome = filename[2].split('.')[0]
-        print(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
+        # print(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
         # tmp = re.sub("--outfile=","",l[5])
         file_names.append(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
     return file_names
@@ -51,7 +51,7 @@ checkpoint split_genome:
         MB=32000,
         nodes=1,
         partition='cpu_p',
-        Q="cpu_normal",
+        qos="cpu_normal",
         XTRA="",
         load=1,
         threads=1,
@@ -95,7 +95,7 @@ rule run_helixer:
         MB=64000,
         nodes=1,
         partition='gpu_p',
-        Q="gpu_normal",
+        qos="gpu_normal",
         XTRA="--gres=gpu:1",
         load=4,
         threads=4,
@@ -128,7 +128,8 @@ rule combine_helixer:
     resources:
         MB = 32000,
         nodes = 1,
-        Q = "pgsb",
+        partition = "cpu_p",
+        qos = 'cpu_normal',
         XTRA = "",
         load = 1,
         threads = 1,
