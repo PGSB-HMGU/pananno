@@ -31,6 +31,7 @@ rule all:
         expand("{genotype}/evm.abinitio.supported.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio.tsebra.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio.gff", genotype = config['GENOME']),
+        expand("{genotype}/evm.abintio.helixer.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.uniref_plants_c50.miniprot_aln.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.stringtie_transcripts.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio_gene_predictions.gff", genotype = config['GENOME']),
@@ -83,7 +84,7 @@ rule convert_supported2EVM:
 
 rule convert_TSEBRA2EVM:
     input:
-        gff = "{genotype}/augustus.hints.all_combined.tsebra.gff",
+        gff = "{genotype}/augustus.hints.all_combined.tsebra.gff3",
     output:
         gff = "{genotype}/evm.abinitio.tsebra.gff",
     params:
@@ -138,12 +139,42 @@ rule convert_augustus2EVM:
         "{input.gff} "
         "> {output.gff}"
 
+rule convert_helixer2EVM:
+    input:
+        gff = "{genotype}/{genotype}.helixer.combined.gff3"
+    output:
+        gff = "{genotype}/evm.abintio.helixer.gff"
+    params:
+        job_name = "converting",
+        loge = "logs/{genotype}.convert_helixerEVM.log.e",
+        logo = "logs/{genotype}.convert_helixer2EVM.log.o",
+    threads: 1
+    resources:
+        MB = 8000,
+        nodes = 1,
+        Q = "pgsb",
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,
+    message:
+        "Converting augustus to EVM"
+    log:
+        "logs/{genotype}.convert_helixer2EVM.log"
+    shell:
+        "~/tools/EVidenceModeler-v2.1.0/EvmUtils/misc/augustus_GFF3_to_EVM_GFF3.pl "
+        "{input.gff} "
+        "| sed 's/Augustus/HELIXER/g' "
+        "> {output.gff}"
+
+
 rule combine_augustus_mikado2EVM:
     input:
         gff1 = "{genotype}/evm.abinitio.gff",
         gff2 = "{genotype}/evm.abinitio.supported.gff",
         gff3 = "{genotype}/mikado_transcripts.loci.gff3",
-        gff4 = "{genotype}/evm.abinitio.tsebra.gff"
+        gff4 = "{genotype}/evm.abinitio.tsebra.gff",
+        gff5 = "{genotype}/evm.abintio.helixer.gff",
     output:
         gff = "{genotype}/evm.abinitio_gene_predictions.gff",
     params:
@@ -169,6 +200,7 @@ rule combine_augustus_mikado2EVM:
         "{input.gff2} "
         "{input.gff3} "
         "{input.gff4} "
+        "{input.gff5} "
         "> {output.gff}"
 # 
 # protein
@@ -243,6 +275,7 @@ rule write_weights:
         augustus_weight = 2,
         augsupp_weight = 10,
         tsebra_weight = 5,
+        helixer_weight = 10,
         prot_weight = 4,
         stringtie_weight = 8,
         other_weight = 10,
@@ -269,6 +302,9 @@ rule write_weights:
             print("PROTEIN\tminiprot_protAln\t"+str(params.prot_weight),file = fout) # line for prots
             print("TRANSCRIPT\tstringtie\t"+str(params.stringtie_weight),file = fout) # line for stringtie
             print("OTHER_PREDICTION\tMikado_loci\t"+str(params.other_weight),file = fout) # line for mikado
+            print("OTHER_PREDICTION\tMikado_loci\t"+str(params.other_weight),file = fout) # line for mikado
+            print("OTHER_PREDICTION\tHELIXER\t"+str(params.other_weight),file = fout) # line for Helixer; as other prediction
+
 #                 
 #         
 rule runEVM:
