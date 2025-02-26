@@ -4,6 +4,7 @@
 
 
 from Bio import SeqIO
+from Bio.SeqRecord import SeqRecord
 import os, re, glob, csv
 from collections import defaultdict
 from snakemake.utils import min_version
@@ -33,7 +34,9 @@ rule all:
     input:
         expand("{genotype}/genome_chunks/contigs.fa", genotype=config['GENOME']),
         expand("{genotype}/{genotype}.lengths", genotype = config['GENOME']),
-        expand("{genotype}/{genotype}.helixer.combined.gff3", genotype = config['GENOME']), 
+        expand("{genotype}/{genotype}.helixer.combined.gff3", genotype = config['GENOME']),
+        expand("{genotype}/{genotype}.helixer.combined.aa.fa", genotype = config['GENOME']),
+
 
 # Write lengths of genome to file
 checkpoint split_genome:
@@ -140,3 +143,67 @@ rule combine_helixer:
         "logs/{genotype}.helixer_combine.log",
     shell:
         "cat {input.gffs} > {output.gff}"
+
+
+rule write_cds:
+    input:
+         gff = "{genotype}/{genotype}.helixer.combined.gff3",
+         genome = "{genotype}/{genotype}.fa",
+    output:
+        cds = "{genotype}/{genotype}.helixer.combined.cds.fa",
+    params:
+        job_name = "write_cds",
+        loge = "logs/helixer.write_cds.log.e",
+        logo = "logs/helixer.write_cds.log.o",
+        threads = 1,
+    threads: 1
+    resources:
+        MB = 32000,
+        nodes = 1,
+        partition = "cpu_p",
+        qos = 'cpu_normal',
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,     
+    message:
+        "writing cds "
+    log:
+        "logs/{genotype}.helixer.write_cds.log"
+    shell:
+        "gffread "
+        "-g {input.genome} "
+        "{input.gff} "
+        "-x {output.cds} "
+
+
+rule write_proteins:
+    input:
+        cds = "{genotype}/{genotype}.helixer.combined.cds.fa",
+    output:
+        prot = "{genotype}/{genotype}.helixer.combined.aa.fa",
+    params:
+        job_name = "write_cds",
+        loge = "logs/helixer.write_prot.log.e",
+        logo = "logs/helixer.write_prot.log.o",
+        threads = 1,
+    threads: 1
+    resources:
+        MB = 32000,
+        nodes = 1,
+        partition = "cpu_p",
+        qos = 'cpu_normal',
+        XTRA = "",
+        load = 1,
+        threads = 1,
+        time = 480,          
+    message:
+        "writing protein"
+    log:
+        "logs/{genotype}.helixer.write_aa.log"
+    run:
+        with open(output.prot, "w") as outfile:
+            for record in SeqIO.parse(input.cds, "fasta"):
+                if len(str(record.seq)) % 3 == 0:
+                    tmprecord = SeqRecord(record.seq.translate(), id=record.id, description="")
+                    SeqIO.write(tmprecord, outfile, "fasta")
