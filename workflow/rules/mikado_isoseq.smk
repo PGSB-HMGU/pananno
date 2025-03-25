@@ -9,8 +9,8 @@ import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
 
-BLASTFASTA = config['REFPROT']['uniref_plants_c50']
-# BLASTFASTA = config['REFPROT']['sprot_plants']
+# BLASTFASTA = config['REFPROT']['uniref_plants_c50']
+BLASTFASTA = config['REFPROT']['sprot_plants']
 
 def getStringtieAssemblies():
     file_list = []
@@ -34,17 +34,17 @@ rule all:
         expand("{genotype}/stringtie.merged.gtf", genotype = config['ISOSEQ']),
         expand("{genotype}/stringtie.merged.junc_flt.gtf", genotype = config['ISOSEQ']),
 
-        # expand("{genotype}/transcripts/{genotype}.mikado.tbl", genotype = config['ISOSEQ']),
-        # expand("{genotype}/transcripts/{genotype}.mikado.config.yaml", genotype = config['ISOSEQ']),
-        # expand("{genotype}/transcripts/mikado_prepared.gtf", genotype = config['ISOSEQ']),
-        # expand("{genotype}/transcripts/mikado_prepared.fasta", genotype = config['ISOSEQ']),
-        # expand("{genotype}/transcripts/mikado_transcripts.orfs.gff", genotype = config['ISOSEQ']),
-        # expand("{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['ISOSEQ']),
-        # expand("{genotype}/transcripts/mikado.db", genotype =  config['ISOSEQ']),
-        # expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['ISOSEQ']),
-        # expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['ISOSEQ']),
-        # expand("{genotype}/mikado_transcripts.loci.cds.fa",genotype =  config['ISOSEQ']),
-        # expand("{genotype}/mikado_transcripts.loci.aa.fa",genotype =  config['ISOSEQ']),
+        expand("{genotype}/transcripts/{genotype}.mikado.tbl", genotype = config['ISOSEQ']),
+        expand("{genotype}/transcripts/{genotype}.mikado.config.yaml", genotype = config['ISOSEQ']),
+        expand("{genotype}/transcripts/mikado_prepared.gtf", genotype = config['ISOSEQ']),
+        expand("{genotype}/transcripts/mikado_prepared.fasta", genotype = config['ISOSEQ']),
+        expand("{genotype}/transcripts/mikado_transcripts.orfs.gff", genotype = config['ISOSEQ']),
+        expand("{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['ISOSEQ']),
+        expand("{genotype}/transcripts/mikado.db", genotype =  config['ISOSEQ']),
+        expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['ISOSEQ']),
+        expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['ISOSEQ']),
+        expand("{genotype}/mikado_transcripts.loci.cds.fa",genotype =  config['ISOSEQ']),
+        expand("{genotype}/mikado_transcripts.loci.aa.fa",genotype =  config['ISOSEQ']),
 # 
 
 
