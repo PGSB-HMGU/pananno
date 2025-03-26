@@ -1,0 +1,27 @@
+# could be any protein dataset suitable for annotation and confidence classification
+REFPROT:
+    sprot_plants: path to sprot_plants
+    Magnoliophyta: path to Magnoliophyta proteins
+    Poaceae: path to poaceae proteins
+
+SPECIES:
+    PREFIX: SPECIES for Augustus ab inito prediction
+
+GENOME:
+    PREFIX: path to genome assembly fasta; as gz
+
+RNASEQ:
+    PREFIX:
+        DS1:
+            fq1: ['path to R1.fq.gz']
+            fq2: ['path to R2.fq.gz']
+        DS2:
+            fq1: ['path to R1.fq.gz']
+            fq2: ['path to R2.fq.gz']
+ 
+ISOSEQ:
+    PREFIX:
+        isoseq1: path to isoseq.fasta.gz; as gz
+EDTA:
+        PREFIX: path to EDTA.gff
+
