@@ -75,7 +75,7 @@ rule star_mapping:
             shell("STAR "
             "--genomeDir {params.genomeDir}  "
             "--genomeLoad NoSharedMemory "
-            "--limitBAMsortRAM 3200000000 "
+            "--limitBAMsortRAM 5120000000 "
             "--runThreadN {resources.threads} "
             "--readFilesIn {input_str} "
             "--readFilesCommand zcat "
