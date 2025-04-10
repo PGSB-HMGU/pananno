@@ -226,8 +226,10 @@ rule combine_augustus:
     log:
         "logs/{genotype}.augustus_combine.log",
     run:
-        shell("ls -1v {wildcards.genotype}/abinitio/*.gff > {wildcards.genotype}/abinitio_pred.lst")
-        shell("cat $(cat {wildcards.genotype}/abinitio_pred.lst) {input.contigs} > {wildcards.genotype}/augustus.tmp.gff")
+        # shell("ls -1v {wildcards.genotype}/abinitio/*.gff > {wildcards.genotype}/abinitio_pred.lst")
+        shell("find {wildcards.genotype}/abinitio/ -type f -name \"*.gff\" | sort -V > {wildcards.genotype}/abinitio_pred.lst")
+        # shell("cat $(cat {wildcards.genotype}/abinitio_pred.lst) {input.contigs} > {wildcards.genotype}/augustus.tmp.gff")
+        shell("cat {wildcards.genotype}/abinitio_pred.lst | xargs cat > {wildcards.genotype}/augustus.tmp.gff && cat {input.contigs} >> {wildcards.genotype}/augustus.tmp.gff")
         shell("join_aug_pred.pl "
         "< {wildcards.genotype}/augustus.tmp.gff "
         " > {output.gff}")
