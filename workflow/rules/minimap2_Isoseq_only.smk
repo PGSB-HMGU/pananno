@@ -10,9 +10,9 @@ min_version("6.0")
 def getIsoSeqMappings():
     file_list = []
     for i in config['ISOSEQ']:
-#         print(i)
+        # print(i)
         for x in config['ISOSEQ'][i].keys():
-#             print(i+"/isoseq/"+x)
+            # print(i+"/isoseq/"+x)
             file_list.append(i+"/isoseq/"+x)
     return file_list
 

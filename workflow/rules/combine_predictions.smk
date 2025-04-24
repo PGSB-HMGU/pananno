@@ -105,7 +105,7 @@ rule convert_TSEBRA2EVM:
     log:
         "logs/{genotype}.convert_tsebra2EVM.log"
     shell:
-        "~/tools/EVidenceModeler-v2.1.0/EvmUtils/misc/augustus_GTF_to_EVM_GFF3.pl "
+        "~/tools/EVidenceModeler-v2.1.0/EvmUtils/misc/augustus_GFF3_to_EVM_GFF3.pl "
         "{input.gff} "
         "| sed 's/Augustus/TSEBRA/' "
         "> {output.gff}"
@@ -393,10 +393,11 @@ rule removeELM:
 rule write_tbl:
     input:
         augsup = "{genotype}/augustus.hints.all_combined.supported.gff3",
-        evm = "{genotype}/{genotype}."+RUN+".EVM.no_ELM.gff3",
+        evm = "{genotype}/{genotype}."+RUN+".EVM.agat.gff",
         mik = "{genotype}/mikado_transcripts.loci.gff3",
         prot = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
         TSEBRA = "{genotype}/augustus.hints.all_combined.tsebra.gff3",
+        helixer = "{genotype}/{genotype}.helixer.combined.gff3",
     output:
         tbl = "{genotype}/refine_prediction/{genotype}.mikado.tbl",
     params:
@@ -419,11 +420,12 @@ rule write_tbl:
         "logs/{genotype}.refine_prediction_mik.write_tbl.log"
     run:
         with open(output.tbl, "w") as fout:
-                print(input.TSEBRA,"TSEBRA","True","8","True","True","False","False",sep='\t',file=fout)
-#                 print(input.augsup,"augsupp","True","2","True","True","False","False",sep='\t',file=fout)
-                print(input.evm,"evm","True","10","True","True","False","False",sep='\t',file=fout)
-                print(input.mik,"mik","True","8","False","True","False","False",sep='\t',file=fout)
+                # print(input.TSEBRA,"TSEBRA","True","8","True","True","False","False",sep='\t',file=fout)
+                print(input.augsup,"augsupp","True","8","True","True","False","False",sep='\t',file=fout)
+                print(input.evm,"evm","True","8","True","True","False","False",sep='\t',file=fout)
+                print(input.mik,"mik","True","5","False","True","False","False",sep='\t',file=fout)
                 print(input.prot,"prot","True","5","False","True","False","False",sep='\t',file=fout)
+                print(input.helixer,"helixer","True","8","True","True","False","False",sep='\t',file=fout)
 
 
 rule configure:
