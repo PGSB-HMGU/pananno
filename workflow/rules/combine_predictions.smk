@@ -393,7 +393,7 @@ rule removeELM:
 rule write_tbl:
     input:
         augsup = "{genotype}/augustus.hints.all_combined.supported.gff3",
-        evm = "{genotype}/{genotype}."+RUN+".EVM.agat.gff",
+        evm = "{genotype}/{genotype}."+RUN+".EVM.gff",
         mik = "{genotype}/mikado_transcripts.loci.gff3",
         prot = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
         TSEBRA = "{genotype}/augustus.hints.all_combined.tsebra.gff3",
