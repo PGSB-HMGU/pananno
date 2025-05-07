@@ -9,7 +9,12 @@ import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
 
-BLASTFASTA = config['REFPROT']['uniref_plants_c50']
+# BLASTFASTA = config['REFPROT']['uniref_plants_c50']
+BLASTFASTA = config['REFPROT']['uniprot_fabaceae']
+PROT = 'uniprot_fabaceae'
+print(BLASTFASTA,PROT)
+
+
 RUN = 'run1'
 
 def aggregate_augustus(wildcards):
@@ -32,7 +37,7 @@ rule all:
         expand("{genotype}/evm.abinitio.tsebra.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abintio.helixer.gff", genotype = config['GENOME']),
-        expand("{genotype}/evm.uniref_plants_c50.miniprot_aln.gff", genotype = config['GENOME']),
+        expand("{genotype}/evm.miniprot_aln.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.stringtie_transcripts.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio_gene_predictions.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.weights.txt", genotype = config['GENOME']),
@@ -206,9 +211,9 @@ rule combine_augustus_mikado2EVM:
 # protein
 rule convert_miniport2EVM_ALN:
     input:
-        gff = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
+        gff = "{genotype}/{genotype}."+PROT+".miniprot.gff",
     output:
-        gff = "{genotype}/evm.uniref_plants_c50.miniprot_aln.gff",
+        gff = "{genotype}/evm.miniprot_aln.gff",
     params:
         job_name = "converting",
         loge = "logs/{genotype}.convert_miniprot2EVM.log.e",
@@ -266,7 +271,7 @@ rule convert_stringtie2EVM:
 rule write_weights:
     input:
         abinitio = "{genotype}/evm.abinitio_gene_predictions.gff",
-        prot = "{genotype}/evm.uniref_plants_c50.miniprot_aln.gff",
+        prot = "{genotype}/evm.miniprot_aln.gff",
         stringtie = "{genotype}/evm.stringtie_transcripts.gff",
     output:
         w = "{genotype}/evm.weights.txt",
@@ -310,13 +315,14 @@ rule write_weights:
 rule runEVM:
     input:
         gp = "{genotype}/evm.abinitio_gene_predictions.gff",
-        prot = "{genotype}/evm.uniref_plants_c50.miniprot_aln.gff",
+        prot = "{genotype}/evm.miniprot_aln.gff",
         stringtie = "{genotype}/evm.stringtie_transcripts.gff",
         w = "{genotype}/evm.weights.txt",
         repeats = lambda wildcards: config['EDTA'][wildcards.genotype],
         genome = "{genotype}/{genotype}.fa"
     output:
         gff = "{genotype}/{genotype}."+RUN+".EVM.gff3",
+        prot = "{genotype}/{genotype}."+RUN+".EVM.pep",
     params:
         job_name = "wyoming",
         segmentSize = 900000,
@@ -325,7 +331,7 @@ rule runEVM:
         genome = "{genotype}.fa",
         w = "evm.weights.txt",
         gp = "evm.abinitio_gene_predictions.gff",
-        prot = "evm.uniref_plants_c50.miniprot_aln.gff",
+        prot = "evm.miniprot_aln.gff",
         stringtie = "evm.stringtie_transcripts.gff",
         loge = "logs/{genotype}.evm.log.e",
         logo = "logs/{genotype}.evm.log.o",
