@@ -1,5 +1,5 @@
 # submit to cluster: --reason --cluster "sbatch -p {resources.partition} --qos {resources.qos} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 0 --latency-wait 120  --max-jobs-per-second 10 --max-status-checks-per-second 10
-# submit to gpu: --reason --cluster "sbatch -p {resources.partition} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --qos {resources.Q} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 10 --max-status-checks-per-second 10
+# submit to gpu: --reason --cluster "sbatch -p {resources.partition} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --qos {resources.qos} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 10 --max-status-checks-per-second 10
 # Version: master
 
 
