@@ -9,9 +9,10 @@ import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
 
-# BLASTFASTA = config['REFPROT']['uniref_plants_c50']
-BLASTFASTA = config['REFPROT']['uniprot_fabaceae']
-PROT = 'uniprot_fabaceae'
+BLASTFASTA = config['REFPROT']['uniref_plants_c50']
+# BLASTFASTA = config['REFPROT']['uniprot_fabaceae']
+# PROT = 'uniprot_fabaceae'
+PROT = 'uniref_plants_c50'
 print(BLASTFASTA,PROT)
 
 
