@@ -9,9 +9,10 @@ import os,re, glob
 from snakemake.utils import min_version
 min_version("6.0")
 
-# BLASTFASTA = config['REFPROT']['uniref_plants_c50']
-BLASTFASTA = config['REFPROT']['uniprot_fabaceae']
-PROT = 'uniprot_fabaceae'
+BLASTFASTA = config['REFPROT']['uniref_plants_c50']
+# BLASTFASTA = config['REFPROT']['uniprot_fabaceae']
+# PROT = 'uniprot_fabaceae'
+PROT = 'uniref_plants_c50'
 print(BLASTFASTA,PROT)
 
 
@@ -44,17 +45,17 @@ rule all:
         expand("{genotype}/{genotype}."+RUN+".EVM.gff3", genotype = config['GENOME']),
         expand("{genotype}/{genotype}."+RUN+".EVM.no_ELM.gff3", genotype = config['GENOME']),
 
-#         expand("{genotype}/refine_prediction/{genotype}.mikado.tbl", genotype = config['GENOME']),
-#         expand("{genotype}/refine_prediction/{genotype}.mikado.config.yaml", genotype = config['GENOME']),
-#         expand("{genotype}/refine_prediction/mikado_prepared.gtf", genotype = config['GENOME']),
-#         expand("{genotype}/refine_prediction/mikado_prepared.fasta", genotype = config['GENOME']),
-#         expand("{genotype}/refine_prediction/mikado_transcripts.orfs.gff", genotype = config['GENOME']),
-#         expand("{genotype}/refine_prediction/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['GENOME']),
-#         expand("{genotype}/refine_prediction/mikado.db", genotype =  config['GENOME']),
-#         expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".monoloci.gff3",genotype =  config['GENOME']),
-#         expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.gff3",genotype =  config['GENOME']),
-#         expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.cds.fa",genotype =  config['GENOME']),
-#         expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.aa.fa",genotype =  config['GENOME']),
+        expand("{genotype}/refine_prediction/{genotype}.mikado.tbl", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/{genotype}.mikado.config.yaml", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/mikado_prepared.gtf", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/mikado_prepared.fasta", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/mikado_transcripts.orfs.gff", genotype = config['GENOME']),
+        expand("{genotype}/refine_prediction/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['GENOME']),
+        expand("{genotype}/refine_prediction/mikado.db", genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".monoloci.gff3",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.gff3",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.cds.fa",genotype =  config['GENOME']),
+        expand("{genotype}/{genotype}.mikado_refined_prediction."+RUN+".loci.aa.fa",genotype =  config['GENOME']),
 # # # 
 # 
 
@@ -399,7 +400,7 @@ rule removeELM:
 rule write_tbl:
     input:
         augsup = "{genotype}/augustus.hints.all_combined.supported.gff3",
-        evm = "{genotype}/{genotype}."+RUN+".EVM.gff",
+        evm = "{genotype}/{genotype}."+RUN+".EVM.no_ELM.gff3",
         mik = "{genotype}/mikado_transcripts.loci.gff3",
         prot = "{genotype}/{genotype}.uniref_plants_c50.miniprot.gff",
         TSEBRA = "{genotype}/augustus.hints.all_combined.tsebra.gff3",
