@@ -474,7 +474,7 @@ rule wig2hints:
         logo = "logs/{genome}.wig2hints.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        MB = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
