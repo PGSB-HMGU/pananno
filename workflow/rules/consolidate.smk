@@ -25,7 +25,7 @@ rule all:
 rule removeNonSenseProts:
     input:
         prot =  "{genome}/{genome}.mikado_refined_prediction."+RUN+".loci.aa.fa",
-        tsv = "{genome}.mikado_refined_prediction."+RUN+".loci.aa.tsv",
+        # tsv = "{genome}.mikado_refined_prediction."+RUN+".loci.aa.tsv",
     output:
         prot =  "{genome}/{genome}.mikado_refined_prediction."+RUN+".loci.flt.aa.fa",
     params:
