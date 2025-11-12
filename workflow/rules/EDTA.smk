@@ -46,39 +46,42 @@ rule EDTA:
         slurm_partition=config['CLUSTER']['slurm_partition'],
         qos=config['CLUSTER']['qos_reservation'],
         slurm_extra=config['CLUSTER']['reservation']
+    conda:
+        "EDTA"
     log: 
         logs = "logs/{genome}.{chrs}.EDTA.log",
     message:
         "Running EDTA"
     shell:
-        r"""
-            (
-                set -uo pipefail
+        "EDTA.pl --threads {resources.threads} --anno 1 --overwrite 1 --genome ../../{input.genome} "
+        # r"""
+        #     (
+        #         set -uo pipefail
 
-                cd makeProject/{wildcards.genome}/EDTA || exit 1
+        #         cd makeProject/{wildcards.genome}/EDTA || exit 1
 
-                # Run EDTA and capture exit code manually
-                EDTA.pl \
-                    --threads {resources.threads} \
-                    --anno 1 \
-                    --overwrite 1 \
-                    --genome ../../{input.genome} \
-                    > {log} 2>&1
-                status=$?
+        #         # Run EDTA and capture exit code manually
+        #         EDTA.pl \
+        #             --threads {resources.threads} \
+        #             --anno 1 \
+        #             --overwrite 1 \
+        #             --genome ../../{input.genome} \
+        #             > {log} 2>&1
+        #         status=$?
 
-                cd ../..
+        #         cd ../..
 
-                if [ $status -ne 0 ]; then
-                    echo "[ERROR] EDTA failed for {wildcards.genome} at $(date)" >> {log}
-                    # Create empty output so workflow can continue
-                    touch {output}
-                fi
-            ) || (
-                # Outer fail-safe: if *anything* went wrong, make sure output exists and exit 0
-                echo "[FATAL] Outer failure for {wildcards.genome} at $(date)" >> {log}
-                touch {output}
-            )
+        #         if [ $status -ne 0 ]; then
+        #             echo "[ERROR] EDTA failed for {wildcards.genome} at $(date)" >> {log}
+        #             # Create empty output so workflow can continue
+        #             touch {output}
+        #         fi
+        #     ) || (
+        #         # Outer fail-safe: if *anything* went wrong, make sure output exists and exit 0
+        #         echo "[FATAL] Outer failure for {wildcards.genome} at $(date)" >> {log}
+        #         touch {output}
+        #     )
 
-            # Always exit success so Snakemake considers rule completed
-            exit 0
-            """
+        #     # Always exit success so Snakemake considers rule completed
+        #     exit 0
+        #     """
