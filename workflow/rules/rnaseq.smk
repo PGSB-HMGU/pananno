@@ -12,7 +12,7 @@ min_version("6.0")
 def getSTARMappings():
     file_list = []
     for i in config['RNASEQ']:
-#         print(i)
+        print(i)
         for x in config['RNASEQ'][i].keys():
             file_list.append(i+"/star/"+x)
     return file_list
@@ -54,7 +54,7 @@ rule star_mapping:
         logo = "logs/{genotype}.{sample}.mapping.log.o",
     threads: 8
     resources:
-        MB = 256000, #110,129,765,838
+        MB = 256000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -70,7 +70,7 @@ rule star_mapping:
         input_str_fq1 = ",".join(input.fq1)
         input_str_fq2 = ",".join(input.fq2) if input.fq2 is not None else ""
         input_str =  " ".join([input_str_fq1, input_str_fq2])
-#         print(input_str)
+        print(input_str)
         if input_str_fq1.endswith('.gz'):
             shell("STAR "
             "--genomeDir {params.genomeDir}  "
