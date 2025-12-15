@@ -18,8 +18,9 @@ module EDTA:
     config: config
 
 module helixer:
-    snakemake:
+    snakefile:
         "workflow/rules/helixer.smk"
+    config: config
 
 # module rnaseq:
 #     snakefile:
