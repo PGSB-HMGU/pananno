@@ -27,7 +27,7 @@ rule all:
 rule EDTA:
     input:
         # tbl = "{genome}/EDTA/IDs.csv",
-        genome = "{genome}/genome_chunks/{chrs}",
+        # genome = "{genome}/genome_chunks/{chrs}",
         # genome = getAssemblies
         lengths = "{genome}/{genome}.lengths",
         # getAssemblies()
@@ -53,7 +53,7 @@ rule EDTA:
     message:
         "Running EDTA"
     shell:
-        "EDTA.pl --threads {resources.threads} --anno 1 --overwrite 1 --genome ../../{input.genome} "
+        "EDTA.pl --threads {resources.threads} --anno 1 --overwrite 1 --genome ../../{input.genome} --force 1 "
         # r"""
         #     (
         #         set -uo pipefail
