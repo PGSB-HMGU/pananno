@@ -9,24 +9,28 @@ import os, re, glob, csv
 from collections import defaultdict
 from snakemake.utils import min_version
 
+module makeProject:
+    snakefile:
+        # here, it is also possible to provide a plain raw URL like "https://github.com/snakemake-workflows/dna-seq-gatk-variant-calling/raw/v2.0.1/workflow/Snakefile"
+        "make_project2.smk"
+    config: config
+
+use rule * from makeProject as makeProject_*
+
 min_version("6.0")
 
 
 
 def aggregate_helixer(wildcards):
-    checkpoint_output = checkpoints.split_genome.get(**wildcards).output[0]
+    checkpoint_output = checkpoints.makeProject_split_genome.get(**wildcards).output[0]
     file_names = []
     for line in open(checkpoint_output).readlines():
-        # print(line)
         l = line.split("\t")
         filename = l[0].split('/')
         genotype = filename[0]
         chromosome = filename[2].split('.')[0]
-        # print(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
-        # tmp = re.sub("--outfile=","",l[5])
         file_names.append(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
     return file_names
-
 
 WRK_DIR = os.getcwd()
 
