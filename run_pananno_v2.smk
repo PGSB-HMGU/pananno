@@ -17,6 +17,10 @@ module EDTA:
         "workflow/rules/EDTA.smk"
     config: config
 
+module helixer:
+    snakemake:
+        "workflow/rules/helixer.smk"
+
 # module rnaseq:
 #     snakefile:
 #         "workflow/rules/rnaseq.smk"
@@ -57,6 +61,7 @@ module EDTA:
 
 use rule * from makeProject as makeProject_*
 use rule * from EDTA as EDTA_*
+use rule * from helixer as helixer_*
 # use rule * from rnaseq as rnaseq_*
 # use rule * from miniprot as miniprot_*
 # use rule * from minimap2 as minimap2_*
@@ -69,7 +74,8 @@ use rule * from EDTA as EDTA_*
 rule all:
     input:
         rules.makeProject_all.input,
-        rules.EDTA_all.input,
+        # rules.EDTA_all.input,
+        rules.helixer_all.input,
         # rules.rnaseq_all.input,
         # rules.transcripts_all.input,
         # rules.minimap2_all.input,
