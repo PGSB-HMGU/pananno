@@ -44,6 +44,7 @@ rule all:
         expand("{genotype}/genome_chunks/contigs.fa", genotype=config['GENOME']),
         expand("{genotype}/{genotype}.lengths", genotype = config['GENOME']),
         expand("{genotype}/{genotype}.helixer.combined.gff3", genotype = config['GENOME']),
+        expand("{genotype}/{genotype}.helixer.combined.cds.fa", genotype = config['GENOME']),
         expand("{genotype}/{genotype}.helixer.combined.aa.fa", genotype = config['GENOME']),
 
 
