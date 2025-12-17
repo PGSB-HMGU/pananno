@@ -9,7 +9,8 @@ min_version("6.0")
 module makeProject:
     snakefile:
         # here, it is also possible to provide a plain raw URL like "https://github.com/snakemake-workflows/dna-seq-gatk-variant-calling/raw/v2.0.1/workflow/Snakefile"
-        "workflow/rules/make_project2.smk"
+        # "workflow/rules/make_project2.smk"
+        "/home/pgsb/thomas.lux/workbench/pananno/workflow/rules/make_project2.smk"
     config: config
 
 module EDTA:

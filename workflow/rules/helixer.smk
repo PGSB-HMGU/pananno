@@ -9,6 +9,19 @@ import os, re, glob, csv
 from collections import defaultdict
 from snakemake.utils import min_version
 
+# module makeProject:
+#     snakefile:
+#         # here, it is also possible to provide a plain raw URL like "https://github.com/snakemake-workflows/dna-seq-gatk-variant-calling/raw/v2.0.1/workflow/Snakefile"
+#         # "make_project2.smk"
+#         "/home/pgsb/thomas.lux/workbench/pananno/workflow/rules/make_project2.smk"
+#     config: config
+
+# # use rule * from makeProject as makeProject_*
+
+# use rule split_genome from makeProject as makeProject_split_genome
+# use rule decompres from makeProject as makeProject_decompres
+
+
 min_version("6.0")
 
 
@@ -17,67 +30,64 @@ def aggregate_helixer(wildcards):
     checkpoint_output = checkpoints.split_genome.get(**wildcards).output[0]
     file_names = []
     for line in open(checkpoint_output).readlines():
-        # print(line)
         l = line.split("\t")
         filename = l[0].split('/')
         genotype = filename[0]
         chromosome = filename[2].split('.')[0]
-        # print(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
-        # tmp = re.sub("--outfile=","",l[5])
         file_names.append(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
     return file_names
-
 
 WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        # expand("{genotype}/genome_chunks/contigs.fa", genotype=config['GENOME']),
-        # expand("{genotype}/{genotype}.lengths", genotype = config['GENOME']),
+        expand("{genotype}/genome_chunks/contigs.fa", genotype=config['GENOME']),
+        expand("{genotype}/{genotype}.lengths", genotype = config['GENOME']),
         expand("{genotype}/{genotype}.helixer.combined.gff3", genotype = config['GENOME']),
         expand("{genotype}/{genotype}.helixer.combined.aa.fa", genotype = config['GENOME']),
 
 
-# # Write lengths of genome to file
-# checkpoint split_genome:
-#     input:
-#         genome="{genotype}/{genotype}.fa",
-#     output:
-#         lengths="{genotype}/{genotype}.lengths",
-#         contigs="{genotype}/genome_chunks/contigs.fa"
-#     params:
-#         job_name="split_genome",
-#         loge="logs/{genotype}.splitgenome.log.e",
-#         logo="logs/{genotype}.splitgenome.log.o",
-#     threads: 1
-#     resources:
-#         MB=32000,
-#         nodes=1,
-#         partition='cpu_p',
-#         qos="cpu_normal",
-#         XTRA="",
-#         load=1,
-#         threads=1,
-#         time=480,
-#     message:
-#         "Splitting genome into chunks"
-#     log:
-#         "logs/{genotype}.splitgenome.log"
-#     run:
-#         shell("mkdir -p {wildcards.genotype}/genome_chunks")
+# Write lengths of genome to file
+checkpoint split_genome:
+    input:
+        genome = lambda wildcards: config['GENOME'][wildcards.genotype]
+        # genome="{genotype}/{genotype}.fa",
+    output:
+        lengths="{genotype}/{genotype}.lengths",
+        contigs="{genotype}/genome_chunks/contigs.fa"
+    params:
+        job_name="split_genome",
+        loge="logs/{genotype}.splitgenome.log.e",
+        logo="logs/{genotype}.splitgenome.log.o",
+    threads: 1
+    resources:
+        MB=32000,
+        nodes=1,
+        partition='cpu_p',
+        qos="cpu_normal",
+        XTRA="",
+        load=1,
+        threads=1,
+        time=480,
+    message:
+        "Splitting genome into chunks"
+    log:
+        "logs/{genotype}.splitgenome.log"
+    run:
+        shell("mkdir -p {wildcards.genotype}/genome_chunks")
 
-#         with open(f"{wildcards.genotype}/{wildcards.genotype}.lengths", "a") as length_file:
-#             for current_seq in SeqIO.parse(input.genome, "fasta"):
-#                 seq_id = current_seq.id
-#                 seq_length = len(current_seq.seq)
+        with open(f"{wildcards.genotype}/{wildcards.genotype}.lengths", "a") as length_file:
+            for current_seq in SeqIO.parse(input.genome, "fasta"):
+                seq_id = current_seq.id
+                seq_length = len(current_seq.seq)
 
-#                 if seq_length >= 500001:
-#                     with open(f"{wildcards.genotype}/genome_chunks/{seq_id}.fa", "w") as out:
-#                         print(f">{seq_id}\n{current_seq.seq}", file=out)
-#                     print(f"{wildcards.genotype}/genome_chunks/{seq_id}.fa\t1\t{seq_length}", file=length_file)
-#                 else:
-#                     with open(f"{wildcards.genotype}/genome_chunks/contigs.fa", "a") as out:
-#                         print(f">{seq_id}\n{current_seq.seq}", file=out)
+                if seq_length >= 500001:
+                    with open(f"{wildcards.genotype}/genome_chunks/{seq_id}.fa", "w") as out:
+                        print(f">{seq_id}\n{current_seq.seq}", file=out)
+                    print(f"{wildcards.genotype}/genome_chunks/{seq_id}.fa\t1\t{seq_length}", file=length_file)
+                else:
+                    with open(f"{wildcards.genotype}/genome_chunks/contigs.fa", "a") as out:
+                        print(f">{seq_id}\n{current_seq.seq}", file=out)
 
 # Run Helixer on genome partitions
 rule run_helixer:
