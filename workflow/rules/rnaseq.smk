@@ -54,7 +54,7 @@ rule star_mapping:
         logo = "logs/{genotype}.{sample}.mapping.log.o",
     threads: 8
     resources:
-        MB = 256000,
+        mem_mb = 256000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -62,7 +62,7 @@ rule star_mapping:
         threads = 8,
         time = 480,
     message:
-        "Running STAR on {wildcards.genotype} {wildcards.sample} using {resources.threads} threads and {resources.MB} MB"
+        "Running STAR on {wildcards.genotype} {wildcards.sample} using {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genotype}.{sample}.mapping.log"
     run:
@@ -146,7 +146,7 @@ rule star_sammerge:
         bam = "{genotype}/star",
     threads: 8
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -182,7 +182,7 @@ rule portcullis_prep:
         prep = "{genotype}/portcullis"
     threads: 8
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -217,7 +217,7 @@ rule portcullis_junc:
         prep = "{genotype}/portcullis" 
     threads: 8
     resources:
-        MB = 128000,
+        mem_mb = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -251,7 +251,7 @@ rule portcullis_filter:
         prep = "{genotype}/portcullis" 
     threads: 8
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",

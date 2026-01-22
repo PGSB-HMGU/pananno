@@ -34,7 +34,7 @@ rule decompres:
         loge = "logs/{genome}.decompressing.log.e",
     threads: 8
     resources:
-        MB = 4000,
+        mem_mb = 4000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -79,7 +79,7 @@ rule STAR_idx:
         loge = "logs/{genome}.buildingSTARidx.log.e",
     threads: 8
     resources:
-        MB = 512000,
+        mem_mb = 512000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "--qos cpu_reservation --reservation pgsb_user",
@@ -113,7 +113,7 @@ rule miniprotidx:
         logo = "logs/{genome}.miniprotidx.log.o",
     threads: 4
     resources:
-        MB = 128000,
+        mem_mb = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -121,7 +121,7 @@ rule miniprotidx:
         threads = 4,
         time = 120,
     message:
-        "Building miniprot index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
+        "Building miniprot index for {wildcards.genome} @ {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genome}.miniprotidx.log"
     shell:
@@ -142,7 +142,7 @@ rule minimap2_idx:
         logo = "logs/{genome}.minimapidx.log.o",
     threads: 4
     resources:
-        MB = 128000,
+        mem_mb = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -150,7 +150,7 @@ rule minimap2_idx:
         threads = 4,
         time = 120,
     message:
-        "Building minimap2 index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
+        "Building minimap2 index for {wildcards.genome} @ {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genome}.minimapidx.log"
     shell:
@@ -172,7 +172,7 @@ rule fasta_idx:
         logo = "logs/{genome}.fastaidx.log.o",
     threads: 4
     resources:
-        MB = 128000,
+        mem_mb = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -180,7 +180,7 @@ rule fasta_idx:
         threads = 4,
         time = 120,
     message:
-        "Building fasta index for {wildcards.genome} @ {resources.threads} threads and {resources.MB} MB"
+        "Building fasta index for {wildcards.genome} @ {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genome}.fastaidx.log"
     shell:
