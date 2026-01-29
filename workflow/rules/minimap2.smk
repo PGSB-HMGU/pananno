@@ -42,7 +42,7 @@ rule minimap2_hq:
         logo = "logs/{genotype}.{sample}.minimap2.log.o",
     threads: 8
     resources:
-        MB = 64000,
+        mem_mb = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -50,7 +50,7 @@ rule minimap2_hq:
         threads = 8,
         time = 360,
     message:
-        "Mapping {wildcards.sample} to {wildcards.genotype} @ {resources.threads} threads and {resources.MB} MB"
+        "Mapping {wildcards.sample} to {wildcards.genotype} @ {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genotype}.{sample}.minimap2.log"
     shell:
@@ -81,7 +81,7 @@ rule minimap_sammerge:
         bam = "{genotype}/isoseq",
     threads: 8
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -116,7 +116,7 @@ rule convert_to_GTF:
         logo = "logs/{genotype}.{sample}.minimap2TOGTF.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -124,7 +124,7 @@ rule convert_to_GTF:
         threads = 1,
         time = 60,
     message:
-        "Converting {input.bam} to {output.gtf} @ {resources.threads} threads and {resources.MB} MB"
+        "Converting {input.bam} to {output.gtf} @ {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genotype}.{sample}.minimap2TOGTF.log"
     run:

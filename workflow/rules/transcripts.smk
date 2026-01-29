@@ -60,7 +60,7 @@ rule stringtie_star:
         logo = "logs/{genotype}.{sample}.stringtie.log.o",
     threads: 8
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -110,7 +110,7 @@ rule merge_stringtie:
         bam_lr = "{genotype}/allsamples.lr.bam"
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -158,7 +158,7 @@ rule portcullis_filter_stringtie:
         logo = "logs/{genotype}.flt_stringtie.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -190,7 +190,7 @@ rule write_tbl:
         loge = "logs/{genotype}.transcripts_mik.write_tbl.log.e",
     threads: 1
     resources:
-        MB = 2000,
+        mem_mb = 2000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -224,7 +224,7 @@ rule configure:
         threads = 1
     threads: 1
     resources:
-        MB = 2000,
+        mem_mb = 2000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -264,7 +264,7 @@ rule prepare:
         threads = 8
     threads: 8
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -295,7 +295,7 @@ rule prodigal:
         loge = "logs/{genotype}.prodigal.log.e",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -327,7 +327,7 @@ rule diamond:
         loge = "logs/{genotype}.blofelding.log.e",
     threads: 16
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -372,7 +372,7 @@ rule serialise:
         blastdb = BLASTFASTA,
     threads: 4
     resources:
-        MB = 64000,
+        mem_mb = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -412,7 +412,7 @@ rule pick:
         outdir = "{genotype}",
     threads: 4
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -447,7 +447,7 @@ rule write_cds:
         threads = 1,
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -477,7 +477,7 @@ rule write_proteins:
         threads = 1,
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -494,16 +494,4 @@ rule write_proteins:
                 if len(str(record.seq)) % 3 == 0:
                     tmprecord = SeqRecord(record.seq.translate(), id=record.id, description="")
                     SeqIO.write(tmprecord, outfile, "fasta")
-
-# 
-
-# 
-# 
-
-# 
-# 
-# 
-# 
- 
-# 
 

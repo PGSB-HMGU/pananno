@@ -67,7 +67,7 @@ rule miniprot:
         logo = "logs/{genome}.uniref_plants_c50.miniprot_hints.log.o",
     threads: 8
     resources:
-        MB = 128000,
+        mem_mb = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -75,7 +75,7 @@ rule miniprot:
         threads = 8,
         time = 960,
     message:
-        "Aligning uniref_plants_c50 against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
+        "Aligning uniref_plants_c50 against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.} MB"
     log:
         "logs/{genome}.uniref_plants_c50.miniprot_hints.log"
     shell:
@@ -101,7 +101,7 @@ rule miniprot_boundary_scorer:
         logo = "logs/{genome}.uniref_plants_c50.miniprot_boundary_scorer.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -133,7 +133,7 @@ rule miniprothints:
         out = "{genome}/{genome}_uniref_plants_c50_miniprothints"
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -164,7 +164,7 @@ rule aln2hints:
         logo = "logs/{genome}.uniref_plants_c50.aln2hints.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -192,7 +192,7 @@ rule aln2hints_hc:
         logo = "logs/{genome}.uniref_plants_c50.aln2hints.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -248,7 +248,7 @@ rule join_prothints:
         logo = "logs/{genome}.join_prothints.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -279,7 +279,7 @@ rule sortBambyreads:
         logo = "logs/{genome}.sortBambyreads.log.o",
     threads: 4
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -314,7 +314,7 @@ rule filterbam:
         logo = "logs/{genome}.filterBAM.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -347,7 +347,7 @@ rule sort_flt_BAM:
         logo = "logs/{genome}.sort_flt_bam.log.o",
     threads: 4
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -382,7 +382,7 @@ rule bam2hints:
         logo = "logs/{genome}.bam2hints.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -413,7 +413,7 @@ rule filterIntronsFindStrand:
         logo = "logs/{genome}.filterIntronsFindStrand.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -445,7 +445,7 @@ rule bam2wig:
         logo = "logs/{genome}.bam2wig.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -474,7 +474,7 @@ rule wig2hints:
         logo = "logs/{genome}.wig2hints.log.o",
     threads: 1
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -514,7 +514,7 @@ rule merge_extrinsic_hints:
         logo = "logs/{genome}.merge_extrinsic_hints.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -547,7 +547,7 @@ rule blat2hints:
         logo = "logs/{genome}.blat2hints.log.o",
     threads: 1
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -580,7 +580,7 @@ rule EDTA2hints:
         logo = "logs/{genome}.EDTA2hints.log.e",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -629,7 +629,7 @@ rule combine_all_hints:
         logo = "logs/{genome}.combinehints.log.e",
     threads: 1
     resources:
-        MB = 4000,
+        mem_mb = 4000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
