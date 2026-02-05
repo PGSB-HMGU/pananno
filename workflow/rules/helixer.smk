@@ -1,5 +1,5 @@
 # submit to cluster: --reason --cluster "sbatch -p {resources.partition} --qos {resources.qos} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 0 --latency-wait 120  --max-jobs-per-second 10 --max-status-checks-per-second 10
-# submit to gpu: --reason --cluster "sbatch -p {resources.partition} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.MB} --qos {resources.qos} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 10 --max-status-checks-per-second 10
+# submit to gpu: --reason --cluster "sbatch -p {resources.partition} -N {resources.nodes} -n {threads} -J {params.job_name} -e {params.loge} -o {params.logo} --mem {resources.mem_mb} --qos {resources.qos} {resources.XTRA}" --jobs 10 --resources load=100 --restart-times 1 --latency-wait 120 --max-jobs-per-second 10 --max-status-checks-per-second 10 --keep-going
 # Version: master
 
 
@@ -41,7 +41,7 @@ WRK_DIR = os.getcwd()
 
 rule all:
     input:
-        expand("{genotype}/genome_chunks/contigs.fa", genotype=config['GENOME']),
+        # expand("{genotype}/genome_chunks/contigs.fa", genotype=config['GENOME']),
         expand("{genotype}/{genotype}.lengths", genotype = config['GENOME']),
         expand("{genotype}/{genotype}.helixer.combined.gff3", genotype = config['GENOME']),
         expand("{genotype}/{genotype}.helixer.combined.cds.fa", genotype = config['GENOME']),
@@ -51,7 +51,8 @@ rule all:
 # Write lengths of genome to file
 checkpoint split_genome:
     input:
-        genome = lambda wildcards: config['GENOME'][wildcards.genotype]
+        # genome = lambda wildcards: config['GENOME'][wildcards.genotype]
+        genome = "{genotype}/{genotype}.fa",
         # genome="{genotype}/{genotype}.fa",
     output:
         lengths="{genotype}/{genotype}.lengths",
@@ -62,7 +63,7 @@ checkpoint split_genome:
         logo="logs/{genotype}.splitgenome.log.o",
     threads: 1
     resources:
-        MB=32000,
+        mem_mb=32000,
         nodes=1,
         partition='cpu_p',
         qos="cpu_normal",
@@ -106,7 +107,7 @@ rule run_helixer:
         logo="logs/{genotype}.{chrom}.helixer.log.o",
     threads: 4
     resources:
-        MB=64000,
+        mem_mb=64000,
         nodes=1,
         partition='gpu_p',
         qos="gpu_normal",
@@ -140,7 +141,7 @@ rule combine_helixer:
         logo = "logs/{genotype}.helixer_combine.log.o",
     threads: 1
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         partition = "cpu_p",
         qos = 'cpu_normal',
@@ -169,7 +170,7 @@ rule write_cds:
         threads = 1,
     threads: 1
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         partition = "cpu_p",
         qos = 'cpu_normal',
@@ -200,7 +201,7 @@ rule write_proteins:
         threads = 1,
     threads: 1
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         partition = "cpu_p",
         qos = 'cpu_normal',

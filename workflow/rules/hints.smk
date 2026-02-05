@@ -75,7 +75,7 @@ rule miniprot:
         threads = 8,
         time = 960,
     message:
-        "Aligning uniref_plants_c50 against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.} MB"
+        "Aligning uniref_plants_c50 against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genome}.uniref_plants_c50.miniprot_hints.log"
     shell:

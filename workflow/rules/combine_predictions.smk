@@ -35,7 +35,7 @@ WRK_DIR = os.getcwd()
 rule all:
     input:
         expand("{genotype}/evm.abinitio.supported.gff", genotype = config['GENOME']),
-        expand("{genotype}/evm.abinitio.tsebra.gff", genotype = config['GENOME']),
+        # expand("{genotype}/evm.abinitio.tsebra.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abinitio.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.abintio.helixer.gff", genotype = config['GENOME']),
         expand("{genotype}/evm.miniprot_aln.gff", genotype = config['GENOME']),

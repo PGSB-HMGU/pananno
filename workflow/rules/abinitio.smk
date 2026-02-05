@@ -48,7 +48,7 @@ rule split_genome:
         logo = "logs/{genotype}.splitgenome.log.o",
     threads: 1
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -89,7 +89,7 @@ checkpoint abinitio_joblist:
         logo = "logs/{genotype}.abinitio_jobs.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        mem_mb = 4000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -128,7 +128,7 @@ rule run_augustus:
         logo = "logs/{genotype}.augustus.{x}.{y}.{chrom}.{start}.{end}.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -173,7 +173,7 @@ rule run_augustus_contigs:
         logo = "logs/{genotype}.augustus.contigs.log.o",
     threads: 1
     resources:
-        MB = 64000,
+        mem_mb = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -214,7 +214,7 @@ rule combine_augustus:
         logo = "logs/{genotype}.augustus_combine.log.o",
     threads: 1
     resources:
-        MB = 32000,
+        mem_mb = 32000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -254,7 +254,7 @@ rule extract_supported:
         logo = "logs/{genotype}.augustus_supported.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -322,7 +322,7 @@ rule run_tsebra:
         logo = "logs/{genotype}.augustus.tsbebra.log.o",
     threads: 1
     resources:
-        MB = 64000,
+        mem_mb = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -353,7 +353,7 @@ rule tsebra2gff3:
         logo = "logs/{genotype}.augustus.tsbebra2gff3.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
