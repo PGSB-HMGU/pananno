@@ -31,7 +31,7 @@ rule miniprot:
         logo = "logs/{genome}.{prots}.miniprot.log.o",
     threads: 8
     resources:
-        MB = 128000,
+        mem_mb = 128000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -39,7 +39,7 @@ rule miniprot:
         threads = 8,
         time = 1440,
     message:
-        "Aligning {wildcards.prots} against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.MB} MB"
+        "Aligning {wildcards.prots} against {wildcards.genome} with miniprot @ {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genome}.{prots}.miniprot.log"
     shell:

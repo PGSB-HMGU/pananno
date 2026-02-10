@@ -71,7 +71,7 @@ rule convert_supported2EVM:
         logo = "logs/{genotype}.convert_supported2EVM.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -99,7 +99,7 @@ rule convert_TSEBRA2EVM:
         logo = "logs/{genotype}.convert_tsebra2EVM.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -129,7 +129,7 @@ rule convert_augustus2EVM:
         logo = "logs/{genotype}.convert_augustus2EVM.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -156,7 +156,7 @@ rule convert_helixer2EVM:
         logo = "logs/{genotype}.convert_helixer2EVM.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -189,7 +189,7 @@ rule combine_augustus_mikado2EVM:
         logo = "logs/{genotype}.combine_augustus_mikado2EVM.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -221,7 +221,7 @@ rule convert_miniport2EVM_ALN:
         logo = "logs/{genotype}.convert_miniprot2EVM.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -251,7 +251,7 @@ rule convert_stringtie2EVM:
         logo = "logs/{genotype}.convert_transcripts2EVM.log.o",
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -289,7 +289,7 @@ rule write_weights:
         logo = "logs/{genotype}.write_weights.log.o",
     threads: 1
     resources:
-        MB = 4000,
+        mem_mb = 4000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -338,7 +338,7 @@ rule runEVM:
         logo = "logs/{genotype}.evm.log.o",
     threads: 32
     resources:
-        MB = 256000,
+        mem_mb = 256000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -362,7 +362,7 @@ rule runEVM:
         "--transcript_alignments {params.stringtie} "
         "--CPU {resources.threads} "
         "-S "
-        "--report_ELM "
+        # "--report_ELM "
         "--segmentSize {params.segmentSize} "
         "--overlapSize {params.overlapSize} ")
         os.chdir('../')
@@ -378,7 +378,7 @@ rule removeELM:
         logo = "logs/{genotype}.evm_removeELM.log.o",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -414,7 +414,7 @@ rule write_tbl:
         loge = "logs/{genotype}.refine_prediction_mik.write_tbl.log.e",
     threads: 1
     resources:
-        MB = 2000,
+        mem_mb = 2000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -453,7 +453,7 @@ rule configure:
         threads = 1
     threads: 1
     resources:
-        MB = 2000,
+        mem_mb = 2000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -493,7 +493,7 @@ rule prepare:
         threads = 8
     threads: 8
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -524,7 +524,7 @@ rule prodigal:
         loge = "logs/{genotype}.refine_prediction.prodigal.log.e",
     threads: 1
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -556,7 +556,7 @@ rule diamond:
         loge = "logs/{genotype}.refine_prediction.blofelding.log.e",
     threads: 16
     resources:
-        MB = 64000,
+        mem_mb = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -601,7 +601,7 @@ rule serialise:
         blastdb = BLASTFASTA,
     threads: 4
     resources:
-        MB = 64000,
+        mem_mb = 64000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -641,7 +641,7 @@ rule pick:
         outdir = "{genotype}",
     threads: 4
     resources:
-        MB = 16000,
+        mem_mb = 16000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -676,7 +676,7 @@ rule write_cds:
         threads = 1,
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
@@ -706,7 +706,7 @@ rule write_proteins:
         threads = 1,
     threads: 1
     resources:
-        MB = 8000,
+        mem_mb = 8000,
         nodes = 1,
         Q = "pgsb",
         XTRA = "",
