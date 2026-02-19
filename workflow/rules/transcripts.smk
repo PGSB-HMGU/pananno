@@ -33,18 +33,18 @@ rule all:
         expand("{genotype}/stringtie.merged.gtf", genotype = config['RNASEQ']),
         expand("{genotype}/stringtie.merged.junc_flt.gtf", genotype = config['RNASEQ']),
 
-        expand("{genotype}/transcripts/{genotype}.mikado.tbl", genotype = config['RNASEQ']),
-        expand("{genotype}/transcripts/{genotype}.mikado.config.yaml", genotype = config['RNASEQ']),
-        expand("{genotype}/transcripts/mikado_prepared.gtf", genotype = config['RNASEQ']),
-        expand("{genotype}/transcripts/mikado_prepared.fasta", genotype = config['RNASEQ']),
-        expand("{genotype}/transcripts/mikado_transcripts.orfs.gff", genotype = config['RNASEQ']),
-        expand("{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['RNASEQ']),
-        expand("{genotype}/transcripts/mikado.db", genotype =  config['RNASEQ']),
-        expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['RNASEQ']),
-        expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['RNASEQ']),
-        expand("{genotype}/mikado_transcripts.loci.cds.fa",genotype =  config['RNASEQ']),
-        expand("{genotype}/mikado_transcripts.loci.aa.fa",genotype =  config['RNASEQ']),
-# 
+#         expand("{genotype}/transcripts/{genotype}.mikado.tbl", genotype = config['RNASEQ']),
+#         expand("{genotype}/transcripts/{genotype}.mikado.config.yaml", genotype = config['RNASEQ']),
+#         expand("{genotype}/transcripts/mikado_prepared.gtf", genotype = config['RNASEQ']),
+#         expand("{genotype}/transcripts/mikado_prepared.fasta", genotype = config['RNASEQ']),
+#         expand("{genotype}/transcripts/mikado_transcripts.orfs.gff", genotype = config['RNASEQ']),
+#         expand("{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['RNASEQ']),
+#         expand("{genotype}/transcripts/mikado.db", genotype =  config['RNASEQ']),
+#         expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['RNASEQ']),
+#         expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['RNASEQ']),
+#         expand("{genotype}/mikado_transcripts.loci.cds.fa",genotype =  config['RNASEQ']),
+#         expand("{genotype}/mikado_transcripts.loci.aa.fa",genotype =  config['RNASEQ']),
+# # 
 
 
 # assembling stringtie transcripts
@@ -68,7 +68,7 @@ rule stringtie_star:
         threads = 8,
         time = 480
     message:
-        "Assembling transcripts {wildcards.genotype} {wildcards.sample} using stringtie @ {resources.threads} threads and {resources.MB} MB"
+        "Assembling transcripts {wildcards.genotype} {wildcards.sample} using stringtie @ {resources.threads} threads and {resources.mem_mb} MB"
     log:
         "logs/{genotype}.{sample}.stringtie.log"
     shell:
@@ -84,13 +84,13 @@ rule stringtie_star:
 def getStringtieMergeFiles():
     file_list = []
     for i in config['RNASEQ']:
-#         print(i)
+        # print(i)
         if i not in config['ISOSEQ']:
             for x in config['RNASEQ'][i].keys():
                 file_list.append(i+"/stringtie/"+x+".stringtie.gtf")
         else:
             file_list.append(i+"/allsamples.lr.bam")
-#     print(file_list)
+    # print(file_list)
     return file_list
 
 
@@ -127,7 +127,7 @@ rule merge_stringtie:
 #         print(config['ISOSEQ'].keys())
 #         if {wildcards.genotype} not in config['ISOSEQ'].keys():
         files = glob.glob(params.gtf+"/*.gtf")
-#         print(files)
+        # print(files)
         if wildcards.genotype not in config['ISOSEQ'].keys():
             shell("stringtie  "
             "--merge "
