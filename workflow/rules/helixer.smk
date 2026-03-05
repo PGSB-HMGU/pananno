@@ -34,7 +34,7 @@ def aggregate_helixer(wildcards):
         filename = l[0].split('/')
         genotype = filename[0]
         chromosome = filename[2].split('.')[0]
-        file_names.append(f'{genotype}/{genotype}.{chromosome}.helixer.gff')
+        file_names.append(f'{genotype}/helixer/{genotype}.{chromosome}.helixer.gff')
     return file_names
 
 WRK_DIR = os.getcwd()
@@ -96,7 +96,7 @@ rule run_helixer:
     input:
         fasta="{genotype}/genome_chunks/{chrom}.fa",
     output:
-        outfile="{genotype}/{genotype}.{chrom}.helixer.gff",
+        outfile="{genotype}/helixer/{genotype}.{chrom}.helixer.gff",
     params:
         job_name="helixer",
         species= "{genotype}",
@@ -123,7 +123,7 @@ rule run_helixer:
         "Helixer.py "
         "--lineage {params.lineage} "
         "--fasta-path {input.fasta} "
-        "--gff-output-path {wildcards.genotype}/{wildcards.genotype}.{wildcards.chrom}.helixer.gff "
+        "--gff-output-path {wildcards.genotype}/helixer/{wildcards.genotype}.{wildcards.chrom}.helixer.gff "
         "--peak-threshold {params.threshold} "
         "--species {params.species} "
 

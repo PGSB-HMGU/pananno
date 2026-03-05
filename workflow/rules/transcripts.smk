@@ -33,17 +33,17 @@ rule all:
         expand("{genotype}/stringtie.merged.gtf", genotype = config['RNASEQ']),
         expand("{genotype}/stringtie.merged.junc_flt.gtf", genotype = config['RNASEQ']),
 
-#         expand("{genotype}/transcripts/{genotype}.mikado.tbl", genotype = config['RNASEQ']),
-#         expand("{genotype}/transcripts/{genotype}.mikado.config.yaml", genotype = config['RNASEQ']),
-#         expand("{genotype}/transcripts/mikado_prepared.gtf", genotype = config['RNASEQ']),
-#         expand("{genotype}/transcripts/mikado_prepared.fasta", genotype = config['RNASEQ']),
-#         expand("{genotype}/transcripts/mikado_transcripts.orfs.gff", genotype = config['RNASEQ']),
-#         expand("{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['RNASEQ']),
-#         expand("{genotype}/transcripts/mikado.db", genotype =  config['RNASEQ']),
-#         expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['RNASEQ']),
-#         expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['RNASEQ']),
-#         expand("{genotype}/mikado_transcripts.loci.cds.fa",genotype =  config['RNASEQ']),
-#         expand("{genotype}/mikado_transcripts.loci.aa.fa",genotype =  config['RNASEQ']),
+        expand("{genotype}/transcripts/{genotype}.mikado.tbl", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/{genotype}.mikado.config.yaml", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/mikado_prepared.gtf", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/mikado_prepared.fasta", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/mikado_transcripts.orfs.gff", genotype = config['RNASEQ']),
+        expand("{genotype}/transcripts/blast_sensitive.mikado_transcripts.tsv.gz", genotype =  config['RNASEQ']),
+        expand("{genotype}/transcripts/mikado.db", genotype =  config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.monoloci.gff3",genotype =  config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.loci.gff3",genotype =  config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.loci.cds.fa",genotype =  config['RNASEQ']),
+        expand("{genotype}/mikado_transcripts.loci.aa.fa",genotype =  config['RNASEQ']),
 # # 
 
 
