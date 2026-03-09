@@ -1,0 +1,36 @@
+name: pananno
+channels:
+  - conda-forge
+  - bioconda
+channel_priority: strict
+dependencies:
+  - python=3.9
+  - snakemake-minimal=7.26.0
+  - bedtools=2.31.0
+  - biopython=1.81
+  - blast=2.14.0
+  - cdbtools=0.99
+  - diamond=2.1.8
+  - gffread=0.12.7
+  - gffutils=0.12
+  - htslib=1.17
+  - minimap2=2.26
+  - miniprot=0.11
+  - pandas=1.4.4
+  - pysam=0.21.0
+  - samtools=1.17
+  - scipy=1.10.1
+  - star=2.7.10b
+  - stringtie=2.2.1
+  - ucsc-bedtogenepred=377
+  - ucsc-bedtopsl=377
+  - ucsc-genepredtogtf=377
+  - mikado=2.3.4
+  - openjdk=17
+  - curl
+  - wget
+  - pip
+  - pip:
+      - cython==0.29.35
+      - portcullis==1.2.4
+      - pygustus==0.8.3
